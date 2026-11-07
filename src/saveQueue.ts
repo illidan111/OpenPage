@@ -25,12 +25,13 @@ export function createSaveQueue(write: (bundle: Bundle) => Promise<void>) {
   }
 }
 
-export async function flushLatest(read: () => Bundle | undefined, write: (bundle: Bundle) => Promise<void>): Promise<void> {
-  let current = read()
-  while (current) {
+export async function flushLatest(read: () => Bundle | undefined, write: (bundle: Bundle) => Promise<void>, prepare?: () => boolean): Promise<void> {
+  let written: Project | undefined
+  for (;;) {
+    if (prepare && !prepare()) throw new Error('Resolve the current text edit before switching projects.')
+    const current = read()
+    if (!current || current.project === written) return
     await write(current)
-    const latest = read()
-    if (latest?.project === current.project) return
-    current = latest
+    written = current.project
   }
 }

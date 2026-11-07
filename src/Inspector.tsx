@@ -1,27 +1,85 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
 import { alignments, fonts, radii, sectionInfo, spacings, tones, valueAt, type FieldPath, type Link, type Section, type SectionStyle, type SiteImage, type Theme } from './model.ts'
 import { themeInfo, themeTokens } from './themes.ts'
+import { useTextDrafts, type TextCommit } from './textDrafts.ts'
 
-type TextFieldProps = { label: string; value: string; max?: number; multiline?: boolean; hint?: string; onCommit: (value: string) => void }
+type FieldCommit = (value: string, edit: TextCommit) => boolean
+type FieldElement = HTMLInputElement | HTMLTextAreaElement
+type TextFieldProps = { label: string; value: string; max?: number; multiline?: boolean; hint?: string; onCommit: FieldCommit }
 
-export function TextField({ label, value, max = 160, multiline, hint, onCommit }: TextFieldProps) {
+function TextField({ label, value, max = 160, multiline, hint, onCommit }: TextFieldProps) {
+  const drafts = useTextDrafts()
   const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
-  const cancel = useRef(false)
+  const [invalid, setInvalid] = useState(false)
+  const group = useRef<object>({})
+  const composing = useRef(false)
+  const accepted = useRef(value)
+  const input = useRef<FieldElement | null>(null)
+  const commitLatest = useRef(onCommit)
+  useLayoutEffect(() => { commitLatest.current = onCommit })
+  useLayoutEffect(() => {
+    accepted.current = value
+    if (!drafts.owns(group.current)) setDraft(value)
+  }, [drafts, value])
+
+  function revert() {
+    setDraft(accepted.current)
+    setInvalid(false)
+  }
+
+  function stage(text: string) {
+    const session = group.current
+    setDraft(text)
+    setInvalid(false)
+    if (text === accepted.current) {
+      drafts.discard(session)
+      return
+    }
+    const staged = drafts.stage({
+      group: session,
+      composing: composing.current,
+      commit(report) {
+        const success = commitLatest.current(text, { group: session, report })
+        if (success) accepted.current = text
+        setInvalid(!success)
+        return success
+      },
+      focus() {
+        if (document.hasFocus()) input.current?.focus({ preventScroll: true })
+      },
+    })
+    if (!staged) revert()
+  }
+
   const handlers = {
+    ref: (element: FieldElement | null) => { input.current = element },
     maxLength: max,
     value: draft,
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
-    onBlur: () => {
-      if (!cancel.current && draft !== value) onCommit(draft)
-      cancel.current = false
-      setDraft(value)
+    'aria-invalid': invalid || undefined,
+    onFocus: () => { if (!drafts.owns(group.current)) group.current = {} },
+    onChange: (event: React.ChangeEvent<FieldElement>) => stage(event.target.value),
+    onCompositionStart: (event: React.CompositionEvent<FieldElement>) => {
+      composing.current = true
+      stage(event.currentTarget.value)
     },
-    onKeyDown: (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    onCompositionEnd: (event: React.CompositionEvent<FieldElement>) => {
+      composing.current = false
+      stage(event.currentTarget.value)
+    },
+    onBlur: (event: React.FocusEvent<FieldElement>) => {
+      if (composing.current) {
+        composing.current = false
+        stage(event.currentTarget.value)
+      }
+      drafts.finish(group.current)
+    },
+    onKeyDown: (event: React.KeyboardEvent<FieldElement>) => {
+      if (event.nativeEvent.isComposing || composing.current) return
       if (event.key === 'Escape') {
         event.stopPropagation()
-        cancel.current = true
+        drafts.discard(group.current)
+        revert()
         event.currentTarget.blur()
       }
       if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
@@ -92,7 +150,7 @@ export function ThemePanel({ theme, onTheme }: { theme: Theme; onTheme: (theme: 
 type ImageUpload = (path: FieldPath, file: File, alt: string) => Promise<void>
 
 function ImageField({ title, image, src, onUpload, onAlt, onRemove }: {
-  title: string; image?: SiteImage; src?: string; onUpload: (file: File, alt: string) => Promise<void>; onAlt?: (alt: string) => void; onRemove?: () => void
+  title: string; image?: SiteImage; src?: string; onUpload: (file: File, alt: string) => Promise<void>; onAlt?: FieldCommit; onRemove?: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
@@ -129,18 +187,19 @@ function AddItem({ label, onClick, disabled }: { label: string; onClick: () => v
 type InspectorProps = {
   section?: Section
   resolveAsset: (id: string) => string | undefined
-  onContent: (path: FieldPath, value: unknown) => void
+  onContent: (path: FieldPath, value: unknown, edit?: TextCommit) => boolean
   onStyle: (style: SectionStyle) => void
   onUpload: ImageUpload
   onDuplicate: () => void
   onDelete: () => void
+  onSwitchTab: () => boolean
   canDuplicate: boolean
 }
 
-function ContentFields({ section, resolveAsset, onContent, onUpload }: Omit<InspectorProps, 'section' | 'onStyle' | 'onDuplicate' | 'onDelete' | 'canDuplicate'> & { section: Section }) {
+function ContentFields({ section, resolveAsset, onContent, onUpload }: Pick<InspectorProps, 'resolveAsset' | 'onContent' | 'onUpload'> & { section: Section }) {
   const { content } = section
   const field = (label: string, path: FieldPath, multiline = false, max = multiline ? 3000 : 160, hint?: string) => (
-    <TextField key={path.join('.')} label={label} value={String(valueAt(content, path) ?? '')} multiline={multiline} max={max} hint={hint} onCommit={(value) => onContent(path, value)} />
+    <TextField key={path.join('.')} label={label} value={String(valueAt(content, path) ?? '')} multiline={multiline} max={max} hint={hint} onCommit={(value, edit) => onContent(path, value, edit)} />
   )
   const heading = () => <>{field('Heading', ['heading'])}{field('Introduction', ['intro'], true)}</>
   const linkFields = (path: FieldPath, name = 'Button') => <>
@@ -170,7 +229,7 @@ function ContentFields({ section, resolveAsset, onContent, onUpload }: Omit<Insp
         {field('Description', ['body'], true)}
         {primary ? <>{linkFields(['primary'])}<button className="secondary danger small-action" onClick={() => onContent(['primary'], undefined)}>Remove button</button></> : <AddItem label="Add primary button" onClick={() => onContent(['primary'], defaultLink)} />}
         <ImageField title="Image" image={image} src={image && resolveAsset(image.assetId)} onUpload={(file, alt) => onUpload(['image'], file, alt)}
-          onAlt={(alt) => onContent(['image', 'alt'], alt)} onRemove={() => onContent(['image'], undefined)} />
+          onAlt={(alt, edit) => onContent(['image', 'alt'], alt, edit)} onRemove={() => onContent(['image'], undefined)} />
         <details className="inspector-group"><summary>More hero options</summary>
           {field('Eyebrow', ['eyebrow'], false, 100)}
           {optionalLink(['secondary'], 'Secondary button', Boolean(secondary))}
@@ -184,7 +243,7 @@ function ContentFields({ section, resolveAsset, onContent, onUpload }: Omit<Insp
     case 'gallery':
       return <>{heading()}
         {section.content.items.map((image, index, items) => <ImageField key={index} title={'Image ' + (index + 1)} image={image} src={resolveAsset(image.assetId)}
-          onUpload={(file, alt) => onUpload(['items', index], file, alt)} onAlt={(alt) => onContent(['items', index, 'alt'], alt)}
+          onUpload={(file, alt) => onUpload(['items', index], file, alt)} onAlt={(alt, edit) => onContent(['items', index, 'alt'], alt, edit)}
           onRemove={() => onContent(['items'], items.filter((_, at) => at !== index))} />)}
         {section.content.items.length < 24 && <ImageField title="Gallery image" onUpload={(file, alt) => onUpload(['items', section.content.items.length], file, alt)} />}
       </>
@@ -193,7 +252,7 @@ function ContentFields({ section, resolveAsset, onContent, onUpload }: Omit<Insp
         {field('Plan name', ['items', index, 'name'])}{field('Price', ['items', index, 'price'], false, 100)}
         {field('Description', ['items', index, 'description'], true)}
         <TextField label="Features" value={item.features.join('\n')} multiline max={2400} hint="One feature per line"
-          onCommit={(value) => onContent(['items', index, 'features'], value.split('\n').map((line) => line.trim()).filter(Boolean))} />
+          onCommit={(value, edit) => onContent(['items', index, 'features'], value.split('\n').map((line) => line.trim()).filter(Boolean), edit)} />
         {optionalLink(['items', index, 'action'], 'Plan button', Boolean(item.action))}
       </>)}</>
     case 'testimonials':
@@ -216,14 +275,14 @@ function ContentFields({ section, resolveAsset, onContent, onUpload }: Omit<Insp
 
 export function Inspector(props: InspectorProps) {
   const [tab, setTab] = useState<'content' | 'style'>('content')
-  const { section, onStyle, onDuplicate, onDelete, canDuplicate } = props
+  const { section, onStyle, onDuplicate, onDelete, onSwitchTab, canDuplicate } = props
   return <aside className="inspector" aria-label="Section inspector">
     {section ? <>
       <div className="panel-scroll">
         <h2>{sectionInfo[section.type].label}</h2>
         <div className="tabs" aria-label="Inspector view">
-          <button className={tab === 'content' ? 'selected' : ''} aria-pressed={tab === 'content'} onClick={() => setTab('content')}>Content</button>
-          <button className={tab === 'style' ? 'selected' : ''} aria-pressed={tab === 'style'} onClick={() => setTab('style')}>Style</button>
+          <button className={tab === 'content' ? 'selected' : ''} aria-pressed={tab === 'content'} onClick={() => { if (onSwitchTab()) setTab('content') }}>Content</button>
+          <button className={tab === 'style' ? 'selected' : ''} aria-pressed={tab === 'style'} onClick={() => { if (onSwitchTab()) setTab('style') }}>Style</button>
         </div>
         {tab === 'content' ? <ContentFields key={section.id} {...props} section={section} /> : <div className="field-grid">
           <Choice label="Alignment" value={section.style?.align} values={alignments} onChange={(align) => onStyle({ ...section.style, align })} />

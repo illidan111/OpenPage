@@ -1,12 +1,13 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { strToU8, zipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { exportArchive, importArchive } from '../src/archives.ts'
 import { currentBundle, record, redo, startHistory, undo } from '../src/history.ts'
 import { changeContent, moveSection, newProject, newSection, type Bundle, type Project, type Section } from '../src/model.ts'
 import { renderPage } from '../src/render.ts'
 import { createSaveQueue, flushLatest } from '../src/saveQueue.ts'
 import { currentProjectId, listProjects, loadProject, openStorage, saveProject } from '../src/storage.ts'
+import { createTextDrafts, protectPendingEdit } from '../src/textDrafts.ts'
 import { checkAsset, isSafeHref, projectFrom } from '../src/validate.ts'
 import { readZip } from '../src/zip.ts'
 
@@ -63,6 +64,29 @@ describe('validation and rendering', () => {
     }
   })
 
+  it('renders relative home links against index.html even when the export is opened from disk', () => {
+    const { project } = sampleBundle()
+    const links = [{ label: 'Home', href: './' }, { label: 'Contact', href: './#second' }]
+    project.pages[0].sections.unshift({ id: 'navigation', type: 'nav', content: { brand: 'Site', links } })
+    projectFrom(project)
+    for (const mode of ['preview', 'static'] as const) {
+      const html = renderPage(project, project.pages[0], { mode, assetUrl: () => undefined })
+      expect(html).toContain('href="./index.html"')
+      expect(html).toContain('href="./index.html#second"')
+    }
+    expect(links.map((item) => item.href)).toEqual(['./', './#second'])
+  })
+
+  it('encodes a typed contact email as a recipient while preserving its visible text', () => {
+    const { project } = sampleBundle()
+    project.pages[0].sections[1] = { id: 'second', type: 'contact', content: { heading: 'Contact', body: '', email: "o'connor+work@example.com" } }
+    projectFrom(project)
+    const html = renderPage(project, project.pages[0], { mode: 'static', assetUrl: () => undefined })
+    expect(html).toContain('href="mailto:o%27connor%2Bwork@example.com"')
+    expect(html).toContain('o&#39;connor+work@example.com')
+    expect(isSafeHref("mailto:o'connor+work@example.com")).toBe(false)
+  })
+
   it('rejects an image whose declared dimensions exceed the cap before decode', async () => {
     const oversized = new Uint8Array(png)
     new DataView(oversized.buffer).setUint32(16, 5000)
@@ -71,6 +95,120 @@ describe('validation and rendering', () => {
 })
 
 describe('history and IndexedDB', () => {
+  it('saves a focused draft on idle and a later pending edit at the reload boundary in one undo group', async () => {
+    const factory = new IDBFactory()
+    const db = await openStorage(factory)
+    const original = sampleBundle()
+    await saveProject(db, original)
+    let history = startHistory(original)
+    const drafts = createTextDrafts()
+    const group = {}
+    function stage(name: string) {
+      drafts.stage({ group, composing: false, focus() {}, commit() {
+        history = record(history, { ...history.present, name }, undefined, group)
+        return true
+      } })
+    }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      stage('First valid burst')
+      expect(drafts.snapshot()).toBe('editing')
+      vi.advanceTimersByTime(649)
+      expect(history.present).toBe(original.project)
+      vi.advanceTimersByTime(1)
+      expect(history.present.name).toBe('First valid burst')
+      expect(drafts.snapshot()).toBe('clean')
+      stage('Still the same focus')
+      expect(drafts.flush(false)).toBe(true)
+      expect(history.past).toEqual([original.project])
+      expect(undo(history).present).toBe(original.project)
+      expect(redo(undo(history)).present.name).toBe('Still the same focus')
+    } finally {
+      drafts.dispose()
+      vi.useRealTimers()
+    }
+    const queue = createSaveQueue(async (bundle) => { await saveProject(db, bundle) })
+    await flushLatest(() => currentBundle(history), queue.enqueue)
+    db.close()
+    const reopened = await openStorage(factory)
+    expect((await loadProject(reopened, original.project.id))?.project.name).toBe('Still the same focus')
+    reopened.close()
+  })
+
+  it('defers composing text and retains invalid drafts until explicit discard', async () => {
+    const drafts = createTextDrafts()
+    const group = {}
+    const commit = vi.fn(() => false)
+    const focus = vi.fn()
+    vi.useFakeTimers()
+    try {
+      drafts.stage({ group, composing: true, commit, focus })
+      vi.advanceTimersByTime(1000)
+      expect(drafts.flush()).toBe(false)
+      expect(commit).not.toHaveBeenCalled()
+      expect(drafts.snapshot()).toBe('editing')
+      drafts.stage({ group, composing: false, commit, focus })
+      vi.advanceTimersByTime(650)
+      expect(commit).toHaveBeenCalledWith(false)
+      expect(drafts.snapshot()).toBe('invalid')
+      expect(drafts.finish(group)).toBe(false)
+      expect(commit).toHaveBeenLastCalledWith(true)
+      expect(drafts.owns(group)).toBe(true)
+      const unrelated = vi.fn(() => true)
+      expect(drafts.stage({ group: {}, composing: false, commit: unrelated, focus })).toBe(false)
+      await Promise.resolve()
+      expect(focus).toHaveBeenCalled()
+      expect(unrelated).not.toHaveBeenCalled()
+      expect(drafts.snapshot()).toBe('invalid')
+      drafts.discard(group)
+      expect(drafts.snapshot()).toBe('clean')
+    } finally {
+      drafts.dispose()
+      vi.useRealTimers()
+    }
+  })
+
+  it('rechecks staged text after a deferred write before a project switch', async () => {
+    const original = sampleBundle()
+    const incoming: Bundle = { project: newProject('Incoming copy'), files: new Map() }
+    let current = original
+    let unblock!: () => void
+    const blocked = new Promise<void>((resolve) => { unblock = resolve })
+    const written: Project[] = []
+    const drafts = createTextDrafts()
+    const switchProject = async () => {
+      await flushLatest(() => current, async (bundle) => {
+        if (bundle.project === original.project) await blocked
+        written.push(bundle.project)
+      }, drafts.flush)
+      current = incoming
+    }
+    const switched = switchProject()
+    drafts.stage({
+      group: {}, composing: false, focus() {},
+      commit() {
+        current = { ...current, project: { ...current.project, name: 'Late edit to original' } }
+        return true
+      },
+    })
+    unblock()
+    await switched
+    expect(written.map((project) => [project.id, project.name])).toEqual([
+      [original.project.id, original.project.name], [original.project.id, 'Late edit to original'],
+    ])
+    expect(current).toBe(incoming)
+    expect(incoming.project.name).toBe('Incoming copy')
+  })
+
+  it('cancels beforeunload for pending work and leaves saved work unblocked', () => {
+    const event = { preventDefault: vi.fn(), returnValue: undefined } as unknown as BeforeUnloadEvent
+    protectPendingEdit(event, false)
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    protectPendingEdit(event, true)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(event.returnValue).toBe(true)
+  })
+
   it('undoes a reorder and restores replaced image bytes, then drops redo on a fresh edit', () => {
     const original = sampleBundle()
     const initial = startHistory(original)

@@ -10,7 +10,7 @@ export function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function useWorkspace() {
+export function useWorkspace(prepareSwitch: () => boolean) {
   const [history, setHistory] = useState<History | null>(null)
   const [projects, setProjects] = useState<ProjectEntry[]>([])
   const [status, setStatus] = useState<'loading' | 'saving' | 'saved' | 'error'>('loading')
@@ -78,17 +78,10 @@ export function useWorkspace() {
     return () => window.clearTimeout(timer)
   }, [history])
 
-  useEffect(() => {
-    const flushOnHide = () => {
-      if (document.visibilityState === 'hidden' && live.current) void persist(currentBundle(live.current)).catch(() => {})
-    }
-    document.addEventListener('visibilitychange', flushOnHide)
-    return () => document.removeEventListener('visibilitychange', flushOnHide)
-  }, [])
-
-  function edit(change: (project: Project) => Project, addedFiles?: Map<string, Blob>): boolean {
+  function edit(change: (project: Project) => Project, options?: { files?: Map<string, Blob>; group?: object; report?: boolean }): boolean {
     const previous = live.current
     if (!previous) return false
+    const addedFiles = options?.files
     try {
       const changed = change(previous.present)
       const before = referencedAssets(previous.present)
@@ -99,14 +92,14 @@ export function useWorkspace() {
       const available = addedFiles ? new Map([...previous.files, ...addedFiles]) : previous.files
       const size = assets.reduce((bytes, asset) => bytes + (available.get(asset.id)?.size ?? 0), 0)
       if (size > limits.totalAssetBytes) throw new Error('Images exceed the 32 MB project limit.')
-      const next = record(previous, project, addedFiles)
+      const next = record(previous, project, addedFiles, options?.group)
       if (next !== previous) {
         setStatus('saving')
         publish(next)
       }
       return true
     } catch (error) {
-      setNotice({ kind: 'error', text: message(error) })
+      if (options?.report !== false) setNotice({ kind: 'error', text: message(error) })
       return false
     }
   }
@@ -119,8 +112,12 @@ export function useWorkspace() {
     publish(next)
   }
 
-  async function flush() {
-    await flushLatest(() => live.current ? currentBundle(live.current) : undefined, persist)
+  async function flush(prepare?: () => boolean) {
+    await flushLatest(() => live.current ? currentBundle(live.current) : undefined, persist, prepare)
+  }
+
+  function hasUnsaved() {
+    return Boolean(live.current && !queue.isStored(live.current.present))
   }
 
   async function replace(bundle: Bundle, mode: 'new' | 'import' | 'open') {
@@ -131,7 +128,7 @@ export function useWorkspace() {
         bundle = { ...bundle, project: { ...bundle.project, id: newId('site'), name } }
       }
     }
-    await flush()
+    await flush(prepareSwitch)
     setStatus('saving')
     publish(startHistory(bundle))
     await persist(bundle).catch(() => {})
@@ -145,5 +142,5 @@ export function useWorkspace() {
     await replace(bundle, 'open')
   }
 
-  return { history, live, projects, status, notice, setNotice, edit, timeTravel, replace, open, flush }
+  return { history, live, projects, status, notice, setNotice, edit, timeTravel, replace, open, flush, hasUnsaved }
 }

@@ -10,6 +10,7 @@ export const editingCss = `
 [data-selected]::before { content: attr(data-label); position: absolute; z-index: 2; inset: 2px auto auto 4px; padding: 2px 6px; border-radius: 4px; background: #195d40; color: white; font: 600 11px/1.35 system-ui, sans-serif; pointer-events: none; }
 [data-field] { cursor: text; }
 [data-field]:focus { outline: 2px dashed #28634a; outline-offset: 4px; }
+[data-field][aria-invalid="true"] { outline-color: #b42318; }
 [data-field]:empty { display: inline-block; min-width: 1ch; min-height: 1em; }
 .empty-page { min-height: 360px; display: grid; place-items: center; padding: 2rem; text-align: center; opacity: .66; }
 `
@@ -24,9 +25,20 @@ function text(value: string, path: FieldPath, edit: boolean): string {
 
 function link(value: Link, path: FieldPath, edit: boolean, className?: string): string {
   const label = text(value.label, [...path, 'label'], edit)
-  return isSafeHref(value.href)
-    ? '<a href="' + escapeHtml(value.href) + '"' + (className ? ' class="' + className + '"' : '') + '>' + label + '</a>'
+  const { href } = value
+  const destination = href === './' || href.startsWith('./#') ? './index.html' + href.slice(2) : href
+  return isSafeHref(href)
+    ? '<a href="' + escapeHtml(destination) + '"' + (className ? ' class="' + className + '"' : '') + '>' + label + '</a>'
     : label
+}
+
+function emailHref(email: string): string {
+  try {
+    // Encode the typed recipient independently of the mailto scheme and its @ delimiter.
+    return 'mailto:' + email.split('@').map((part) => encodeURIComponent(part).replaceAll("'", '%27')).join('@')
+  } catch {
+    return ''
+  }
 }
 
 function picture(image: SiteImage, resolve: (id: string) => string | undefined, className: string): string {
@@ -108,10 +120,10 @@ export function renderSection(section: Section, edit: boolean, resolve: (id: str
     case 'contact': {
       tag = 'footer'
       classes.push('contact')
-      const email = content.email ? 'mailto:' + content.email : ''
+      const email = content.email ? emailHref(content.email) : ''
       const phone = content.phone ? 'tel:' + content.phone.replace(/[\s().-]/g, '') : ''
       const contactLink = (href: string, label: string, field: string) => isSafeHref(href)
-        ? '<a href="' + escapeHtml(href) + '">' + copy(label, field) + '</a>' : ''
+        ? '<a href="' + escapeHtml(href) + '">' + copy(label, field) + '</a>' : copy(label, field)
       inner = '<div class="inner"><h2>' + copy(content.heading, 'heading') + '</h2><p class="contact-body">' + copy(content.body, 'body') + '</p>'
         + '<div class="contact-links">' + (content.email ? contactLink(email, content.email, 'email') : '')
         + (content.phone ? contactLink(phone, content.phone, 'phone') : '')

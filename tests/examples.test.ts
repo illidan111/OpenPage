@@ -23,6 +23,9 @@ describe('bundled example sites', () => {
         }
         const archive = readZip(bytes)
         expect(archive.paths.has('DESIGN.md')).toBe(true)
+        const guide = new TextDecoder().decode(archive.extract('DESIGN.md'))
+        expect(guide).toContain('npm run validate -- "/path/to/extracted/site.json"')
+        expect(guide).toContain('public/project.schema.json')
         expect(archive.paths.has('index.html')).toBe(format === 'static')
         if (format === 'static') {
           const css = new TextDecoder().decode(archive.extract('styles.css'))

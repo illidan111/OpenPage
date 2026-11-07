@@ -10,7 +10,7 @@ export function designMarkdown(project: Project): string {
   const tokens = themeTokens(project.theme)
   const lines = [
     '# OpenPage design guide', '',
-    'Edit `site.json` to change this site. Preserve the version, stable IDs, and asset paths. Use the OpenPage editor to preview and validate the result.', '',
+    'Edit `site.json` to change this site. It is the authoritative editable document. Preserve the version, stable IDs, and asset paths.', '',
     '## Theme', '',
     '- Preset: ' + preset.label + ' — ' + preset.description,
     '- Background: `' + tokens.background + '`',
@@ -32,7 +32,20 @@ export function designMarkdown(project: Project): string {
     }
     lines.push('')
   }
-  lines.push('## Editing rules', '', '- Use plain text and descriptive image alt text.', '- Use existing section types, theme tokens, and supported link formats.', '- Review the rendered site at desktop and mobile widths.', '- Keep referenced images under `assets/` and leave IDs stable across revisions.', '')
+  lines.push(
+    '## Editing rules', '',
+    '- Use plain text and descriptive image alt text.',
+    '- Use existing section types, theme tokens, and supported link formats.',
+    '- Review the rendered site at desktop and mobile widths.',
+    '- Keep referenced images under `assets/` and leave IDs stable across revisions.', '',
+    '## External agent handoff', '',
+    'Keep a copy of the OpenPage source repository alongside this project. Its `AGENTS.md`, `docs/FORMAT.md`, and `public/project.schema.json` describe the supported edits and format.', '',
+    'From the OpenPage source repository, install its dependencies with `npm ci` if needed. Run the validator there and pass the path to the extracted project file.', '',
+    '```sh',
+    'npm run validate -- "/path/to/extracted/site.json"',
+    '```', '',
+    'Put `site.json` at the root of the new ZIP and keep its referenced files under `assets/`. Import that ZIP in the OpenPage editor to verify the result.', '',
+  )
   return lines.join('\n')
 }
 
