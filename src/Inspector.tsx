@@ -185,6 +185,7 @@ function AddItem({ label, onClick, disabled }: { label: string; onClick: () => v
 }
 
 type InspectorProps = {
+  projectId: string
   section?: Section
   resolveAsset: (id: string) => string | undefined
   onContent: (path: FieldPath, value: unknown, edit?: TextCommit) => boolean
@@ -275,10 +276,15 @@ function ContentFields({ section, resolveAsset, onContent, onUpload }: Pick<Insp
 
 export function Inspector(props: InspectorProps) {
   const [tab, setTab] = useState<'content' | 'style'>('content')
-  const { section, onStyle, onDuplicate, onDelete, onSwitchTab, canDuplicate } = props
+  const panel = useRef<HTMLDivElement>(null)
+  const { projectId, section, onStyle, onDuplicate, onDelete, onSwitchTab, canDuplicate } = props
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0
+  }, [projectId, section?.id])
+
   return <aside className="inspector" aria-label="Section inspector">
     {section ? <>
-      <div className="panel-scroll">
+      <div className="panel-scroll" ref={panel}>
         <h2>{sectionInfo[section.type].label}</h2>
         <div className="tabs" aria-label="Inspector view">
           <button className={tab === 'content' ? 'selected' : ''} aria-pressed={tab === 'content'} onClick={() => { if (onSwitchTab()) setTab('content') }}>Content</button>

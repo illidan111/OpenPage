@@ -411,7 +411,7 @@ export default function App() {
       </aside>}
       <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview} selected={selected?.id} selectionRequest={selectionRequest}
         resolveAsset={assetUrl} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
-      {!preview && <Inspector section={selected} resolveAsset={assetUrl}
+      {!preview && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
         onContent={(path, value, edit) => Boolean(selected && (edit || settleDraft()) && change(selected.id, path, value, edit))}
         onStyle={(style) => { if (selected && settleDraft()) workspace.edit((project) => updateSection(project, page.id, selected.id, (section) => ({ ...section, style }))) }}
         onUpload={upload}
