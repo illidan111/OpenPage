@@ -24,7 +24,12 @@ describe('bundled example sites', () => {
         const archive = readZip(bytes)
         expect(archive.paths.has('DESIGN.md')).toBe(true)
         expect(archive.paths.has('index.html')).toBe(format === 'static')
-        if (format === 'static') expect(new TextDecoder().decode(archive.extract('styles.css'))).toBe(renderStyles(project))
+        if (format === 'static') {
+          const css = new TextDecoder().decode(archive.extract('styles.css'))
+          expect(css).toBe(renderStyles(project))
+          expect(css).toContain('.hero.has-image .hero-inner')
+          expect(css).toMatch(/@media\s*\(max-width:\s*620px\)/)
+        }
         const destination = process.env.OPENPAGE_QA_DIR
         if (destination) {
           const output = resolve(destination)
