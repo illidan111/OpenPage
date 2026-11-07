@@ -82,11 +82,11 @@ Conservative limitation: a reload or closed/crashed tab can leave a reservation.
 | Sol, clean clone of d7b9a38 | npm ci, build, 27 tests and three CLI validations passed; npm reported zero known dependency vulnerabilities at installation. |
 | Final source ZIP installation | Recorded in the separate `openpage-0.2.0-rc.1-CHECKS.txt` beside the source ZIP. |
 | Keyboard basics | Modal initially focuses Close; Tab reaches Insert; Escape closes and restores Add section. Shift+Tab reached the browser/body boundary; full keyboard/screen-reader review is not claimed. |
-| Logs | Final original editor, About and standalone tabs had no captured warnings/errors. One long-running QA tab recorded an unattributed MutationObserver error during automation; no source occurrence or visible app failure was found. This is not a claim of a zero-error console session. |
+| Logs | Final original editor, About and standalone tabs had no captured warnings/errors. One long-running QA tab recorded an unattributed MutationObserver error during automation; no authored-source occurrence or visible app failure was found. Vite includes a modulepreload fallback observer in the bundle, so the error is not definitively attributed to tooling. This is not a claim of a zero-error console session. |
 
 ## Visual comparison and copy ledger
 
-Actual screens were captured with CUA/IAB `getScreenshot()` and inspected with `view_image` beside all three ImageGen concepts. Desktop comparison used the concepts' 1488×1058 dimensions; the normal browser viewport was also checked at 1280×720, with mobile checks at 390×844. An immediate stale/cropped capture after resizing was replaced with a settled native screenshot and checked geometry.
+Actual screens were captured with CUA/IAB `getScreenshot()` and inspected with `view_image` beside all three ImageGen concepts. The concept files are 1487×1058; matching desktop comparison used a 1488×1058 viewport (one pixel of width rounding). Saved launcher/library shots are 1488×1058; the native About content capture is 1473×1047. The normal viewport was also checked at 1280×720, with mobile checks at 390×844 (About's native content capture is 375×812). An immediate stale/cropped screenshot after resizing was replaced with the settled native screenshot and checked geometry.
 
 | Point | Concept/contract | Render and resolution |
 | --- | --- | --- |
