@@ -57,7 +57,7 @@
             "heading": "Make the next step clearer.",
             "body": "A considered interiors studio helping homeowners shape practical, welcoming spaces—from early room planning to the details that bring a renovation together.",
             "primary": {
-              "label": "Discuss a sample project",
+              "label": "Discuss your project",
               "href": "#services-contact"
             },
             "image": {
@@ -196,7 +196,7 @@
             "intro": "Fictional sample testimonial — included only to demonstrate this section layout.",
             "items": [
               {
-                "quote": "“The room feels more considered, and every choice has a reason.”",
+                "quote": "The room feels more considered, and every choice has a reason.",
                 "name": "Fictional sample",
                 "role": "Placeholder — not a real client"
               }
