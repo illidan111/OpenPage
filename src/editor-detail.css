@@ -19,6 +19,8 @@
 .section-row:hover .section-moves, .section-row:focus-within .section-moves { opacity: 1; pointer-events: auto; }
 .section-row:hover .section-select, .section-row:focus-within .section-select { padding-right: 51px; }
 .section-row.drop-target { outline: 2px dashed var(--editor-green); outline-offset: 1px; }
+.section-row.dragging { opacity: .68; }
+.section-row.dragging .drag-handle { cursor: grabbing; }
 .editor .add-section { border-color: #d1e1d6; background: #e7f0ea; color: #214d37; }
 .group-heading { display: flex; align-items: center; justify-content: space-between; }
 .group-heading .icon-button { width: 29px; min-width: 29px; min-height: 29px; }

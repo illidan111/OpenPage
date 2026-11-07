@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
   Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store,
@@ -84,6 +84,15 @@ function useAssetUrls(files: Map<string, Blob> | undefined) {
 }
 
 type Dialog = 'new' | 'library' | 'export' | 'rename'
+type SectionDrag = { id: string; pointer: number; x: number; y: number }
+
+function dropRow(event: ReactPointerEvent<HTMLButtonElement>): string | undefined {
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-section-row]')?.dataset.sectionRow
+}
+
+function crossedDragThreshold(drag: SectionDrag, event: ReactPointerEvent<HTMLButtonElement>): boolean {
+  return Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 5
+}
 
 export default function App() {
   const workspace = useWorkspace()
@@ -96,9 +105,9 @@ export default function App() {
   const [preview, setPreview] = useState(false)
   const [dialog, setDialog] = useState<Dialog>()
   const [busy, setBusy] = useState<string>()
-  const [dragTarget, setDragTarget] = useState<string>()
+  const [dragMarker, setDragMarker] = useState<{ source: string; target?: string }>()
   const [rename, setRename] = useState('')
-  const dragging = useRef<string | undefined>(undefined)
+  const dragging = useRef<SectionDrag | undefined>(undefined)
   const importPicker = useRef<HTMLInputElement>(null)
   const busyRef = useRef(false)
   const urls = useAssetUrls(history?.files)
@@ -187,6 +196,41 @@ export default function App() {
     if (!page) return
     workspace.edit((project) => updatePage(project, page.id, (current) => moveSection(current, id, index)))
     setSelectedId(id)
+  }
+
+  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
+    if (busyRef.current || !event.isPrimary || event.button !== 0 || dragging.current) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragging.current = { id, pointer: event.pointerId, x: event.clientX, y: event.clientY }
+  }
+
+  function moveDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragging.current
+    if (!drag || drag.pointer !== event.pointerId || !crossedDragThreshold(drag, event) && !dragMarker) return
+    const panel = event.currentTarget.closest<HTMLElement>('.panel-scroll')
+    if (panel) {
+      const { top, bottom, left, right } = panel.getBoundingClientRect()
+      if (event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom) {
+        if (event.clientY - top < 26) panel.scrollTop -= 12
+        if (bottom - event.clientY < 26) panel.scrollTop += 12
+      }
+    }
+    const row = dropRow(event)
+    const target = row === drag.id ? undefined : row
+    if (dragMarker?.source !== drag.id || dragMarker.target !== target) setDragMarker({ source: drag.id, target })
+  }
+
+  function endDrag(event: ReactPointerEvent<HTMLButtonElement>, apply: boolean) {
+    const drag = dragging.current
+    if (!drag || drag.pointer !== event.pointerId) return
+    dragging.current = undefined
+    setDragMarker(undefined)
+    if (!apply || !page || !crossedDragThreshold(drag, event)) return
+    const target = dropRow(event)
+    if (target && target !== drag.id) {
+      const index = page.sections.findIndex((section) => section.id === target)
+      if (index >= 0) reorder(drag.id, index)
+    }
   }
 
   async function upload(path: FieldPath, file: File, alt: string) {
@@ -285,26 +329,15 @@ export default function App() {
               {page.sections.map((section, index) => {
                 const Icon = section.id.startsWith('coffee-') ? coffeeIcons[section.type as keyof typeof coffeeIcons] ?? blockIcons[section.type] : blockIcons[section.type]
                 const title = sectionLabel(section)
-                return <div className={'section-row' + (selected?.id === section.id ? ' selected' : '') + (dragTarget === section.id ? ' drop-target' : '')}
-                  key={section.id} onDragOver={(event) => {
-                    if (!dragging.current || dragging.current === section.id) return
-                    event.preventDefault()
-                    event.dataTransfer.dropEffect = 'move'
-                    setDragTarget(section.id)
-                  }} onDrop={(event) => {
-                    event.preventDefault()
-                    if (dragging.current) reorder(dragging.current, index)
-                    dragging.current = undefined
-                    setDragTarget(undefined)
-                  }}>
-                  <button className="drag-handle" draggable={!busy} aria-label={'Reorder ' + title} title="Drag to reorder or use Alt + ↑ / ↓"
-                    onDragStart={(event) => {
-                      dragging.current = section.id
-                      event.dataTransfer.setData('text/plain', section.id)
-                      event.dataTransfer.effectAllowed = 'move'
-                      const row = event.currentTarget.closest('.section-row')
-                      if (row) event.dataTransfer.setDragImage(row, 18, 15)
-                    }} onDragEnd={() => { dragging.current = undefined; setDragTarget(undefined) }}
+                return <div className={'section-row' + (selected?.id === section.id ? ' selected' : '')
+                  + (dragMarker?.target === section.id ? ' drop-target' : '') + (dragMarker?.source === section.id ? ' dragging' : '')}
+                  key={section.id} data-section-row={section.id}>
+                  <button className="drag-handle" disabled={Boolean(busy)} aria-label={'Reorder ' + title} title="Drag to reorder or use Alt + ↑ / ↓"
+                    onPointerDown={(event) => startDrag(event, section.id)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={(event) => endDrag(event, true)}
+                    onPointerCancel={(event) => endDrag(event, false)}
+                    onLostPointerCapture={(event) => endDrag(event, false)}
                     onKeyDown={(event) => {
                       if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
                         event.preventDefault()
