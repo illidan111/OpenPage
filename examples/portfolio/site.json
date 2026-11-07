@@ -160,13 +160,13 @@
           "id": "portfolio-testimonials",
           "type": "testimonials",
           "content": {
-            "heading": "Placeholder quote layout",
-            "intro": "The following text is fictional sample content, not a real endorsement.",
+            "heading": "A note from a collaborator",
+            "intro": "Fictional sample testimonial, included to demonstrate the quote section.",
             "items": [
               {
-                "quote": "“A sample quote can show how this card looks while a real portfolio owner gathers approved feedback.”",
-                "name": "Sample Client",
-                "role": "Fictional placeholder"
+                "quote": "The first prototype made the open questions easier to see and talk through.",
+                "name": "Fictional collaborator",
+                "role": "Sample attribution — not a real client"
               }
             ]
           },

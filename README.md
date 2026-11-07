@@ -2,7 +2,9 @@
 
 OpenPage is a local-first website builder for small, section-based sites. Arrange supported sections visually, edit their content, choose a coordinated theme, and keep the editable project portable so another editor or AI coding agent can work with the same documented JSON format.
 
-**Release status:** OpenPage is a local release candidate (0.1.0), not a publicly deployed builder. There is no OpenPage account, server, or cloud project storage.
+**Release status:** OpenPage is a local release candidate (0.1.1-rc.1), not a publicly deployed builder. There is no OpenPage account, server, or cloud project storage.
+
+![OpenPage editor with the Sunday Coffee example](docs/design/editor-verified.jpg)
 
 ## Requirements
 
@@ -51,26 +53,27 @@ The names, projects, testimonials, and business details in these examples are fi
 - **Static site ZIP:** includes standalone HTML pages, stylesheet, local images, `site.json`, and generated `DESIGN.md`. It can be served independently of the editor.
 - **JSON import:** use for a document-only change when its referenced assets are already available to the current project. Use an editable ZIP when adding or replacing files.
 
-To preview an extracted static site locally, extract the ZIP, open a terminal in the directory containing `index.html`, then run:
+To view a static export without a development tool, extract the ZIP and double-click `index.html`. The static export uses local HTML, CSS, and images and does not need the OpenPage editor. For an optional server-like local preview, open a terminal in the extracted directory and run:
 
 ```sh
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080`. You can also upload the extracted static files to an ordinary static web host. OpenPage does not provide hosting. Static output has no server-side features; contact details are links, and no form submission, payment, or data processing service is included.
+Then open `http://localhost:8080`. You can also upload the extracted files to an ordinary static web host. OpenPage does not provide hosting. Static output has no server-side features; contact details are links, and no form submission, payment, or data processing service is included.
 
 ## Editing with an external AI agent
 
 1. Export an editable project ZIP and extract it into a working directory.
-2. Read [AGENTS.md](AGENTS.md) and [docs/FORMAT.md](docs/FORMAT.md).
-3. Ask the agent to make the requested content or theme change while preserving existing IDs and the supported v1 fields.
-4. Keep `site.json` at the ZIP root and include `assets/` when images are referenced.
-5. Run `npm run validate -- path/to/site.json`, then re-import the updated editable ZIP.
+2. Provide the agent both the extracted project folder and this separate OpenPage source folder. The exported ZIP contains project files only; it does not include `AGENTS.md`, `docs/FORMAT.md`, or the validator.
+3. Ask the agent to make the requested content or theme change while preserving existing IDs and supported v1 fields. It should edit the extracted project, not the OpenPage source folder.
+4. From the OpenPage source folder, validate the extracted file with an absolute path, for example in PowerShell: `npm run validate -- "C:\Users\you\Downloads\my-site\site.json"`.
+5. Keep `site.json` at the ZIP root with any referenced `assets/`, then re-import the updated editable ZIP.
 
 The optional generated `DESIGN.md` describes the exported project's design and section structure. It is reference material; `site.json` remains the source of truth. OpenPage has no built-in AI and does not need an API key.
 
 ## Documentation
 
+- [Quick Start for site builders](docs/QUICK_START.md)
 - [Project format v1](docs/FORMAT.md)
 - [Architecture and release plan](docs/ARCHITECTURE.md)
 - [External agent and development instructions](AGENTS.md)

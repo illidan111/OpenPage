@@ -44,6 +44,8 @@ Optional section `style`: `align` is `left`, `center` or `right`; `padding` is `
 
 **Image:** `{ "assetId": "coffee-photo", "alt": "Latte in a ceramic cup" }`. The asset ID must exist. Alt text is required and limited to 500 characters; an empty string is appropriate only for a decorative image.
 
+The renderer normalizes a supported home link `./` or `./#section-id` to `./index.html` or `./index.html#section-id` in HTML, while retaining the original document value. Typed contact email values are safely encoded into `mailto:` links; literal text, including supported apostrophes in an address, remains visible.
+
 **Asset:** `{ "id": "coffee-photo", "file": "assets/coffee.jpg", "mediaType": "image/jpeg" }`. The corresponding binary must be in the archive. File extension, media type and detected image type must agree. Metadata alone is not an image. Asset filenames match the machine schema's restricted lowercase path pattern.
 
 ## Section content
