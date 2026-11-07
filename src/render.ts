@@ -52,7 +52,7 @@ const icons = [
   '<path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
 ]
 
-export function renderSection(section: Section, edit: boolean, resolve: (id: string) => string | undefined): string {
+export function renderSection(section: Section, edit: boolean, resolve: (id: string) => string | undefined, placeholders = false): string {
   const { content, type, style } = section
   const copy = (value: string, ...path: FieldPath) => text(value, path, edit)
   const anchor = (value: Link, path: FieldPath, className?: string) => link(value, path, edit, className)
@@ -93,7 +93,7 @@ export function renderSection(section: Section, edit: boolean, resolve: (id: str
       classes.push('gallery-section')
       inner = '<div class="inner">' + intro(content.heading, content.intro) + '<div class="grid gallery-grid">'
         + content.items.map((item) => '<figure>' + picture(item, resolve, 'gallery-image') + '</figure>').join('')
-        + (edit && !content.items.length ? '<p>Add images in the inspector.</p>' : '') + '</div></div>'
+        + ((edit || placeholders) && !content.items.length ? '<p>Add images in the inspector.</p>' : '') + '</div></div>'
       break
     case 'pricing':
       classes.push('pricing-section')
@@ -141,11 +141,12 @@ export function renderSection(section: Section, edit: boolean, resolve: (id: str
 export type RenderOptions = {
   mode: 'edit' | 'preview' | 'static'
   assetUrl: (id: string) => string | undefined
+  placeholders?: boolean
 }
 
 export function renderPage(project: Project, page: Page, options: RenderOptions): string {
   const edit = options.mode === 'edit'
-  const sections = page.sections.map((section) => renderSection(section, edit, options.assetUrl)).join('')
+  const sections = page.sections.map((section) => renderSection(section, edit, options.assetUrl, options.placeholders)).join('')
   const title = escapeHtml(page.slug === 'index' ? project.name : page.title + ' — ' + project.name)
   const previewPolicy = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src blob: data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
   const styles = options.mode === 'static'

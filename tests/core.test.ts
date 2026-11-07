@@ -1,13 +1,16 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
+import { agentMetadata, agentPrompt } from '../src/agentHandoff.ts'
 import { exportArchive, importArchive } from '../src/archives.ts'
 import { currentBundle, record, redo, startHistory, undo } from '../src/history.ts'
-import { changeContent, moveSection, newProject, newSection, type Bundle, type Project, type Section } from '../src/model.ts'
+import { changeContent, insertSection, moveSection, newProject, newSection, starterSection, type Bundle, type Project, type Section } from '../src/model.ts'
+import { createProjectTransition } from '../src/projectTransition.ts'
 import { renderPage } from '../src/render.ts'
 import { createSaveQueue, flushLatest } from '../src/saveQueue.ts'
-import { currentProjectId, listProjects, loadProject, openStorage, saveProject } from '../src/storage.ts'
+import { claimProject, currentProjectId, listProjects, loadProject, openStorage, ownsProject, ProjectConflict, releaseProject, saveProject, type WriteSession } from '../src/storage.ts'
 import { createTextDrafts, protectPendingEdit } from '../src/textDrafts.ts'
+import { resetThemeOverrides, selectPreset, themeTokens } from '../src/themes.ts'
 import { checkAsset, isSafeHref, projectFrom } from '../src/validate.ts'
 import { readZip } from '../src/zip.ts'
 
@@ -22,6 +25,42 @@ function sampleBundle(): Bundle {
   project.assets = [{ id: 'photo', file: 'assets/photo.png', mediaType: 'image/png' }]
   return { project, files: new Map([['photo', new Blob([png], { type: 'image/png' })]]) }
 }
+
+function writer(bundle: Bundle, owner = 'test-writer'): WriteSession {
+  return { id: bundle.project.id, owner, revision: null }
+}
+
+describe('visual starter choices', () => {
+  it('inserts the rendered starter at the explicit destination with its fresh ID', () => {
+    const page = sampleBundle().project.pages[0]
+    const preview = starterSection('faq')
+    const section = newSection('faq')
+    expect(section.content).toEqual(preview.content)
+    expect(section.id).not.toBe(preview.id)
+    expect(insertSection(page, section, 'start').sections.map(({ id }) => id)).toEqual([section.id, 'first', 'second'])
+    expect(insertSection(page, section, { after: 'first' }).sections.map(({ id }) => id)).toEqual(['first', section.id, 'second'])
+    expect(insertSection(page, section, 'end').sections.map(({ id }) => id)).toEqual(['first', 'second', section.id])
+    expect(page.sections.map(({ id }) => id)).toEqual(['first', 'second'])
+  })
+
+  it('keeps global manual overrides on preset change and restores exact objects through reset and undo', () => {
+    const bundle = sampleBundle()
+    const project = bundle.project
+    project.theme = { preset: 'studio', colors: { accent: '#20593d' }, font: 'serif', spacing: 'airy', radius: 'round' }
+    const original = startHistory(bundle)
+    const switched = selectPreset(project.theme, 'signal')
+    expect(switched).toEqual({ ...project.theme, preset: 'signal' })
+    expect(themeTokens(switched).accent).toBe('#20593d')
+    expect(themeTokens(switched).background).toBe(themeTokens({ preset: 'signal' }).background)
+    const themed = record(original, { ...project, theme: switched })
+    const reset = record(themed, { ...themed.present, theme: resetThemeOverrides(switched) })
+    expect(reset.present.theme).toEqual({ preset: 'signal' })
+    expect(reset.present.pages).toBe(project.pages)
+    expect(undo(reset).present.theme).toBe(switched)
+    expect(undo(undo(reset)).present.theme).toBe(project.theme)
+    expect(redo(undo(reset)).present.theme).toEqual({ preset: 'signal' })
+  })
+})
 
 describe('validation and rendering', () => {
   it('rejects oversized collections before validating invalid section entries', () => {
@@ -99,7 +138,8 @@ describe('history and IndexedDB', () => {
     const factory = new IDBFactory()
     const db = await openStorage(factory)
     const original = sampleBundle()
-    await saveProject(db, original)
+    const session = writer(original)
+    await saveProject(db, original, session)
     let history = startHistory(original)
     const drafts = createTextDrafts()
     const group = {}
@@ -127,7 +167,7 @@ describe('history and IndexedDB', () => {
       drafts.dispose()
       vi.useRealTimers()
     }
-    const queue = createSaveQueue(async (bundle) => { await saveProject(db, bundle) })
+    const queue = createSaveQueue(async (bundle) => { await saveProject(db, bundle, session) })
     await flushLatest(() => currentBundle(history), queue.enqueue)
     db.close()
     const reopened = await openStorage(factory)
@@ -200,6 +240,25 @@ describe('history and IndexedDB', () => {
     expect(incoming.project.name).toBe('Incoming copy')
   })
 
+  it('does not apply a late decoded image once a project switch has started', async () => {
+    const project = sampleBundle().project
+    const switching = createProjectTransition()
+    const asset = { id: 'late-photo', file: 'assets/late.png', mediaType: 'image/png' as const }
+    let resolveImage!: (value: Blob) => void
+    const decoded = new Promise<Blob>((resolve) => { resolveImage = resolve })
+    const apply = vi.fn(() => { project.assets.push(asset) })
+    const upload = switching.applyWhenReady(() => decoded, apply)
+    switching.begin()
+    // The previous project can still be the active snapshot while its replacement loads.
+    resolveImage(new Blob([png]))
+    await expect(upload).rejects.toThrow('The project changed while checking the image')
+    expect(apply).not.toHaveBeenCalled()
+    expect(project.assets.map(({ id }) => id)).toEqual(['photo'])
+    await switching.applyWhenReady(() => decoded, apply)
+    expect(apply).toHaveBeenCalledOnce()
+    expect(project.assets.map(({ id }) => id)).toEqual(['photo', 'late-photo'])
+  })
+
   it('cancels beforeunload for pending work and leaves saved work unblocked', () => {
     const event = { preventDefault: vi.fn(), returnValue: undefined } as unknown as BeforeUnloadEvent
     protectPendingEdit(event, false)
@@ -236,8 +295,8 @@ describe('history and IndexedDB', () => {
     const original = sampleBundle()
     const second: Bundle = { project: newProject('Another project'), files: new Map() }
     const firstConnection = await openStorage(factory)
-    await saveProject(firstConnection, original)
-    await saveProject(firstConnection, second)
+    await saveProject(firstConnection, original, writer(original))
+    await saveProject(firstConnection, second, writer(second))
     firstConnection.close()
     const reopened = await openStorage(factory)
     expect(await currentProjectId(reopened)).toBe(second.project.id)
@@ -252,12 +311,13 @@ describe('history and IndexedDB', () => {
     const original = sampleBundle()
     const edited = { ...original, project: { ...original.project, name: 'Edited' } }
     const db = await openStorage(new IDBFactory())
-    await saveProject(db, original)
+    const session = writer(original)
+    await saveProject(db, original, session)
     let unblock!: () => void
     const blocked = new Promise<void>((resolve) => { unblock = resolve })
     const queue = createSaveQueue(async (bundle) => {
       if (bundle.project === edited.project) await blocked
-      await saveProject(db, bundle)
+      await saveProject(db, bundle, session)
     })
     queue.markStored(original.project)
     const pending = queue.enqueue(edited)
@@ -273,10 +333,11 @@ describe('history and IndexedDB', () => {
   it('blocks replacing unsaved work if the IndexedDB connection fails', async () => {
     const db = await openStorage(new IDBFactory())
     const original = sampleBundle()
-    await saveProject(db, original)
+    const session = writer(original)
+    await saveProject(db, original, session)
     db.close()
     let current = { ...original, project: { ...original.project, name: 'Unsaved edit' } }
-    const queue = createSaveQueue(async (bundle) => { await saveProject(db, bundle) })
+    const queue = createSaveQueue(async (bundle) => { await saveProject(db, bundle, session) })
     queue.markStored(original.project)
     const replace = async () => {
       await flushLatest(() => current, queue.enqueue)
@@ -286,9 +347,101 @@ describe('history and IndexedDB', () => {
     expect(current.project.name).toBe('Unsaved edit')
     expect(current.files.get('photo')).toBe(original.files.get('photo'))
   })
+
+  it('migrates legacy saved data, claims one writer, and fences stale or duplicate writes atomically', async () => {
+    const factory = new IDBFactory()
+    const original = sampleBundle()
+    const id = original.project.id
+    const legacy = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open('openpage-projects', 1)
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore('projects', { keyPath: 'id' })
+        request.result.createObjectStore('index', { keyPath: 'id' })
+        request.result.createObjectStore('settings')
+      }
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const entry = { id, name: original.project.name, updated: 1 }
+    await new Promise<void>((resolve, reject) => {
+      const transaction = legacy.transaction(['projects', 'index', 'settings'], 'readwrite')
+      transaction.objectStore('projects').put({ ...entry, bundle: original })
+      transaction.objectStore('index').put(entry)
+      transaction.objectStore('settings').put(id, 'active')
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    let legacyClosed = false
+    legacy.onversionchange = () => { legacyClosed = true; legacy.close() }
+    const first = await openStorage(factory)
+    const second = await openStorage(factory)
+    expect(legacyClosed).toBe(true)
+    expect(first.version).toBe(2)
+    await expect(saveProject(second, original, writer(original, 'new-with-existing-id'))).rejects.toBeInstanceOf(ProjectConflict)
+    const a = (await claimProject(first, id, 'owner-a'))!
+    const reader = (await claimProject(second, id, 'reader-b'))!
+    expect(a.bundle.project).toEqual(original.project)
+    expect(a.session?.revision).toBe(0)
+    expect(reader.session).toBeUndefined()
+    const latest = { ...original, project: { ...original.project, name: 'Saved by first tab' } }
+    await saveProject(first, latest, a.session!)
+    const stale = { ...original, project: { ...original.project, name: 'Stale overwrite attempt' } }
+    let finishStale!: () => void
+    const waiting = new Promise<void>((resolve) => { finishStale = resolve })
+    const oldQueue = createSaveQueue(async (bundle: Bundle & { session: WriteSession }) => {
+      await waiting
+      await saveProject(first, bundle, bundle.session)
+    })
+    const delayedSave = oldQueue.enqueue({ ...stale, session: a.session! })
+    const b = (await claimProject(second, id, 'owner-b', true))!
+    expect(b.bundle.project.name).toBe('Saved by first tab')
+    expect(await ownsProject(first, a.session!)).toBe(false)
+    finishStale()
+    await expect(delayedSave).rejects.toBeInstanceOf(ProjectConflict)
+    await releaseProject(first, a.session!)
+    expect(await ownsProject(second, b.session!)).toBe(true)
+    const outdated = { ...b.session! }
+    const winner = { ...latest, project: { ...latest.project, name: 'Saved by second tab' } }
+    await saveProject(second, winner, b.session!)
+    await expect(saveProject(second, stale, outdated)).rejects.toBeInstanceOf(ProjectConflict)
+    expect((await loadProject(first, id))?.project.name).toBe(winner.project.name)
+    expect((await listProjects(first))[0].name).toBe(winner.project.name)
+    expect(await currentProjectId(first)).toBe(id)
+    await releaseProject(second, b.session!)
+    expect((await claimProject(first, id, 'owner-c'))?.session).toBeDefined()
+    first.close()
+    second.close()
+  })
 })
 
 describe('portable exports', () => {
+  it('packages the maintained AI contract named by the prompt and opens older editable ZIPs', async () => {
+    const bundle = sampleBundle()
+    const bytes = await exportArchive(bundle, 'editable')
+    const archive = readZip(bytes)
+    const promptFiles = new Set(agentPrompt.match(/AGENTS\.md|FORMAT\.md|project\.schema\.json|DESIGN\.md|site\.json/g))
+    for (const file of promptFiles) expect(archive.paths.has(file), file).toBe(true)
+    for (const [file, value] of Object.entries(agentMetadata)) {
+      expect(new TextDecoder().decode(archive.extract(file))).toBe(value)
+    }
+    expect(agentMetadata['FORMAT.md']).toContain('(project.schema.json)')
+    expect(agentMetadata['FORMAT.md']).toContain('The source CLI is optional')
+    expect(agentMetadata['FORMAT.md']).not.toContain('../public/')
+    const legacy = zipSync({
+      'site.json': archive.extract('site.json'),
+      'DESIGN.md': strToU8('Older design guide'),
+      'assets/photo.png': archive.extract('assets/photo.png'),
+    })
+    const old = await importArchive(new Blob([new Uint8Array(legacy)]), 'older.zip')
+    expect(old.project).toEqual(bundle.project)
+    expect(new Uint8Array(await old.files.get('photo')!.arrayBuffer())).toEqual(png)
+    const modifiedGuide = zipSync({
+      'site.json': archive.extract('site.json'),
+      'AGENTS.md': strToU8('<script>throw new Error("must never run")</script>'),
+      'assets/photo.png': archive.extract('assets/photo.png'),
+    })
+    expect((await importArchive(new Blob([new Uint8Array(modifiedGuide)]), 'instructions.zip')).project).toEqual(bundle.project)
+  })
   it('exports linked pages and preserves content, theme, and assets on reimport', async () => {
     const bundle = sampleBundle()
     const { project } = bundle

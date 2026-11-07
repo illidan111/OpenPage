@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
 import { alignments, fonts, radii, sectionInfo, spacings, tones, valueAt, type FieldPath, type Link, type Section, type SectionStyle, type SiteImage, type Theme } from './model.ts'
-import { themeInfo, themeTokens } from './themes.ts'
+import { hasThemeOverrides, resetThemeOverrides, selectPreset, themeInfo, themeTokens } from './themes.ts'
 import { useTextDrafts, type TextCommit } from './textDrafts.ts'
+import { SectionPreview } from './VisualPreview.tsx'
 
 type FieldCommit = (value: string, edit: TextCommit) => boolean
 type FieldElement = HTMLInputElement | HTMLTextAreaElement
@@ -123,15 +124,22 @@ function ColorField({ label, value, onCommit }: { label: string; value: string; 
 
 export function ThemePanel({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
   const tokens = themeTokens(theme)
+  const customized = hasThemeOverrides(theme)
   const colors = ['background', 'text', 'accent', 'surface'] as const
   return <div className="theme-panel">
-    <p className="muted">Choose a preset, then make it your own.</p>
+    <p className="muted">Custom settings are kept when you switch themes.</p>
     <div className="option-list">
-      {Object.entries(themeInfo).map(([id, preset]) => <button key={id} className={'theme-option' + (theme.preset === id ? ' selected' : '')}
-        aria-pressed={theme.preset === id} onClick={() => onTheme({ preset: id as Theme['preset'] })}>
-        <span className="theme-swatch" aria-hidden="true" style={{ color: preset.text, background: preset.background, fontFamily: preset.display }}>Aa</span>
-        <span><strong>{preset.label}</strong><small>{preset.description}</small></span>
-      </button>)}
+      {Object.entries(themeInfo).map(([id, preset]) => {
+        const active = theme.preset === id
+        const themeId = id as Theme['preset']
+        return <div className={'theme-card' + (active ? ' active' : '')} key={id}>
+          <SectionPreview theme={{ preset: themeId }} type="hero" />
+          <button className={'theme-option' + (active ? ' selected' : '')} aria-pressed={active} onClick={() => onTheme(selectPreset(theme, themeId))}>
+            <span><strong>{preset.label}</strong><small>{preset.description}</small></span>
+            {active && customized && <span className="theme-custom-badge">Custom settings</span>}
+          </button>
+        </div>
+      })}
     </div>
     <h3>Colors</h3>
     <div className="color-options">
@@ -143,7 +151,10 @@ export function ThemePanel({ theme, onTheme }: { theme: Theme; onTheme: (theme: 
       <Choice label="Spacing" value={theme.spacing} values={spacings} onChange={(spacing) => onTheme({ ...theme, spacing })} />
       <Choice label="Corners" value={theme.radius} values={radii} onChange={(radius) => onTheme({ ...theme, radius })} />
     </div>
-    {(theme.colors || theme.font || theme.spacing || theme.radius) && <button className="secondary" onClick={() => onTheme({ preset: theme.preset })}>Reset custom styles</button>}
+    {customized && <div className="theme-reset">
+      <p className="muted">Restore this preset’s default colors, font, spacing, and corners. Section settings stay in place.</p>
+      <button className="secondary" onClick={() => onTheme(resetThemeOverrides(theme))}>Reset custom theme settings</button>
+    </div>}
   </div>
 }
 

@@ -11,12 +11,11 @@ export const templates = [
   { id: 'services', name: 'Northline Studio', description: 'A polished service business site with pricing and FAQ.', preset: 'studio' },
 ] as const
 export type TemplateId = (typeof templates)[number]['id']
+const cached = new Map<Exclude<TemplateId, 'blank'>, Promise<Bundle>>()
 
-export async function loadTemplate(id: TemplateId): Promise<Bundle> {
-  if (id === 'blank') return { project: newProject(), files: new Map() }
+async function fetchTemplate(id: Exclude<TemplateId, 'blank'>): Promise<Bundle> {
   const root = '../examples/' + id + '/'
   const project = projectFrom(structuredClone(documents[root + 'site.json']))
-  project.id = newId('site')
   const files = new Map<string, Blob>()
   for (const asset of project.assets) {
     const path = assets[root + asset.file]
@@ -26,4 +25,21 @@ export async function loadTemplate(id: TemplateId): Promise<Bundle> {
     files.set(asset.id, new Blob([await response.arrayBuffer()], { type: asset.mediaType }))
   }
   return checkBundle({ project, files })
+}
+
+export function previewTemplate(id: Exclude<TemplateId, 'blank'>): Promise<Bundle> {
+  const existing = cached.get(id)
+  if (existing) return existing
+  const pending = fetchTemplate(id).catch((error) => {
+    cached.delete(id)
+    throw error
+  })
+  cached.set(id, pending)
+  return pending
+}
+
+export async function loadTemplate(id: TemplateId): Promise<Bundle> {
+  if (id === 'blank') return { project: newProject(), files: new Map() }
+  const { project, files } = await previewTemplate(id)
+  return { project: { ...structuredClone(project), id: newId('site') }, files }
 }

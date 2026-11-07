@@ -1,4 +1,5 @@
 import { strToU8, zipSync, type Zippable } from 'fflate'
+import { agentMetadata } from './agentHandoff.ts'
 import { limits, type Bundle, type Project } from './model.ts'
 import { renderPage, renderStyles } from './render.ts'
 import { themeInfo, themeTokens } from './themes.ts'
@@ -39,8 +40,8 @@ export function designMarkdown(project: Project): string {
     '- Review the rendered site at desktop and mobile widths.',
     '- Keep referenced images under `assets/` and leave IDs stable across revisions.', '',
     '## External agent handoff', '',
-    'Keep a copy of the OpenPage source repository alongside this project. Its `AGENTS.md`, `docs/FORMAT.md`, and `public/project.schema.json` describe the supported edits and format.', '',
-    'From the OpenPage source repository, install its dependencies with `npm ci` if needed. Run the validator there and pass the path to the extracted project file.', '',
+    'The editable project ZIP includes `AGENTS.md`, `FORMAT.md`, and `project.schema.json`. Read those files before changing `site.json`. The schema describes the document structure. OpenPage import also checks links, asset references, and image files.', '',
+    'If you have the OpenPage source repository, its optional validator can check the extracted project from the repository directory.', '',
     '```sh',
     'npm run validate -- "/path/to/extracted/site.json"',
     '```', '',
@@ -55,6 +56,9 @@ export async function exportArchive(bundle: Bundle, kind: 'editable' | 'static')
   const content: Zippable = {
     'site.json': strToU8(serializeProject(project)),
     'DESIGN.md': strToU8(designMarkdown(project)),
+  }
+  if (kind === 'editable') {
+    for (const [file, value] of Object.entries(agentMetadata)) content[file] = strToU8(value)
   }
   if (kind === 'static') {
     content['styles.css'] = strToU8(renderStyles(project))

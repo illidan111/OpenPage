@@ -88,7 +88,19 @@ const samples: SectionContent = {
 }
 
 export function newSection(type: SectionType): Section {
-  return { id: newId(type), type, content: structuredClone(samples[type]) } as Section
+  return starterSection(type, newId(type))
+}
+
+export function starterSection(type: SectionType, id = type + '-starter'): Section {
+  return { id, type, content: structuredClone(samples[type]) } as Section
+}
+
+export type SectionDestination = 'start' | 'end' | { after: string }
+
+export function insertSection(page: Page, section: Section, destination: SectionDestination): Page {
+  const after = typeof destination === 'object' ? page.sections.findIndex((item) => item.id === destination.after) : -1
+  const index = destination === 'start' ? 0 : after >= 0 ? after + 1 : page.sections.length
+  return { ...page, sections: [...page.sections.slice(0, index), section, ...page.sections.slice(index)] }
 }
 
 export function newProject(name = 'Untitled site'): Project {

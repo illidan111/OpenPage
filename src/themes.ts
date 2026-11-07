@@ -1,5 +1,17 @@
 import type { Theme } from './model.ts'
 
+export function selectPreset(theme: Theme, preset: Theme['preset']): Theme {
+  return { ...theme, preset }
+}
+
+export function resetThemeOverrides(theme: Theme): Theme {
+  return { preset: theme.preset }
+}
+
+export function hasThemeOverrides(theme: Theme): boolean {
+  return Boolean(Object.keys(theme.colors ?? {}).length || theme.font || theme.spacing || theme.radius)
+}
+
 const sans = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const serif = 'Georgia, "Times New Roman", serif'
 const mono = '"SFMono-Regular", Consolas, "Liberation Mono", monospace'

@@ -1,23 +1,30 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
-  Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store,
+  Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store, ShieldAlert,
   Undo2, Upload, X, HelpCircle, Quote, Tag,
 } from 'lucide-react'
 import { importArchive, designMarkdown, exportArchive } from './archives.ts'
+import { AboutPage } from './AboutPage.tsx'
+import { AgentDialog } from './AgentDialog.tsx'
 import { Canvas } from './Canvas.tsx'
 import { currentBundle } from './history.ts'
 import { Inspector, ThemePanel } from './Inspector.tsx'
+import { Modal } from './Modal.tsx'
 import {
-  changeContent, findSection, imageTypes, limits, moveSection, newId, newSection, sectionInfo, updatePage, updateSection,
-  type FieldPath, type Page, type Section, type SectionType,
+  changeContent, findSection, imageTypes, insertSection, limits, moveSection, newId, newSection, sectionInfo, updatePage, updateSection,
+  type FieldPath, type Page, type Section, type SectionDestination, type SectionType,
 } from './model.ts'
-import { loadTemplate, templates } from './templates.ts'
+import { ProjectLauncher } from './ProjectLauncher.tsx'
+import { createProjectTransition } from './projectTransition.ts'
+import { SectionLibrary } from './SectionLibrary.tsx'
+import { loadTemplate, type TemplateId } from './templates.ts'
 import { createTextDrafts, protectPendingEdit, TextDraftContext, type TextCommit } from './textDrafts.ts'
 import { message, useWorkspace } from './useWorkspace.ts'
 import { checkAsset, identifyImage } from './validate.ts'
 import './editor.css'
 import './editor-detail.css'
+import './first-run.css'
 
 const blockIcons = { nav: PanelTop, hero: ImageIcon, features: Sparkles, gallery: ImageIcon, pricing: Tag, testimonials: Quote, faq: HelpCircle, contact: MapPin }
 const coffeeIcons = { features: Coffee, gallery: Store }
@@ -25,28 +32,6 @@ const coffeeLabels = { features: 'What we brew', gallery: 'The space', contact: 
 
 function sectionLabel(section: Section): string {
   return section.id.startsWith('coffee-') ? coffeeLabels[section.type as keyof typeof coffeeLabels] ?? sectionInfo[section.type].label : sectionInfo[section.type].label
-}
-
-function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const opener = useRef<Element | null>(null)
-  useLayoutEffect(() => {
-    const element = dialog.current
-    opener.current = document.activeElement
-    element?.showModal()
-    return () => {
-      element?.close()
-      if (opener.current instanceof HTMLElement) opener.current.focus()
-    }
-  }, [])
-  return <dialog ref={dialog} className="dialog" aria-labelledby="dialog-title"
-    onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <div className="dialog-header">
-      <h2 id="dialog-title">{title}</h2>
-      <button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={17} /></button>
-    </div>
-    <div className="dialog-body">{children}</div>
-  </dialog>
 }
 
 function saveDownload(bytes: BlobPart, filename: string, type: string) {
@@ -84,7 +69,7 @@ function useAssetUrls(files: Map<string, Blob> | undefined) {
   return urls
 }
 
-type Dialog = 'new' | 'library' | 'export' | 'rename'
+type Dialog = 'new' | 'library' | 'export' | 'rename' | 'agent' | 'reopen'
 type SectionDrag = { id: string; pointer: number; x: number; y: number }
 
 function dropRow(event: ReactPointerEvent<HTMLButtonElement>): string | undefined {
@@ -95,10 +80,40 @@ function crossedDragThreshold(drag: SectionDrag, event: ReactPointerEvent<HTMLBu
   return Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 5
 }
 
+function isAboutRoute() {
+  return new URLSearchParams(location.search).get('view') === 'about'
+}
+
 export default function App() {
+  const [about, setAbout] = useState(isAboutRoute)
+  const [started, setStarted] = useState(() => !isAboutRoute())
+  useEffect(() => {
+    function readRoute() {
+      const next = isAboutRoute()
+      setAbout(next)
+      if (!next) setStarted(true)
+    }
+    window.addEventListener('popstate', readRoute)
+    return () => window.removeEventListener('popstate', readRoute)
+  }, [])
+
+  function navigate(next: boolean) {
+    const url = new URL(location.href)
+    if (next) url.searchParams.set('view', 'about')
+    else url.searchParams.delete('view')
+    window.history.pushState(null, '', url)
+    setAbout(next)
+    if (!next) setStarted(true)
+  }
+
+  return <>{started && <div hidden={about}><EditorApp visible={!about} onAbout={() => navigate(true)} /></div>}
+    {about && <AboutPage onOpenEditor={() => navigate(false)} />}</>
+}
+
+function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void }) {
   const [drafts] = useState(() => createTextDrafts())
   const workspace = useWorkspace(drafts.flush)
-  const { history, projects, status, notice } = workspace
+  const { history, projects, status, access, notice } = workspace
   const draftStatus = useSyncExternalStore(drafts.subscribe, drafts.snapshot)
   const [pageId, setPageId] = useState<string>()
   const [selectedId, setSelectedId] = useState<string>()
@@ -110,15 +125,22 @@ export default function App() {
   const [busy, setBusy] = useState<string>()
   const [dragMarker, setDragMarker] = useState<{ source: string; target?: string }>()
   const [rename, setRename] = useState('')
+  const [agentNote, setAgentNote] = useState<string>()
+  const [tip, setTip] = useState(() => {
+    try { return localStorage.getItem('openpage-editor-tip-dismissed') !== 'true' } catch { return true }
+  })
   const dragging = useRef<SectionDrag | undefined>(undefined)
   const importPicker = useRef<HTMLInputElement>(null)
   const busyRef = useRef(false)
+  const [projectTransition] = useState(createProjectTransition)
   const urls = useAssetUrls(history?.files)
   const project = history?.present
   const page = project?.pages.find((entry) => entry.id === pageId) ?? project?.pages[0]
   const selected = page?.sections.find((section) => section.id === selectedId)
     ?? page?.sections.find((section) => section.type === 'hero') ?? page?.sections[0]
-  const canAdd = Boolean(page && page.sections.length < limits.sections)
+  const readOnly = access !== 'editable'
+  const readOnlyView = readOnly && draftStatus === 'clean'
+  const canAdd = Boolean(!readOnly && page && page.sections.length < limits.sections)
 
   function settleDraft() {
     if (drafts.flush()) return true
@@ -132,6 +154,7 @@ export default function App() {
   }
 
   function shortcut(event: KeyboardEvent) {
+    if (!visible) return
     const target = event.target as HTMLElement | null
     if (target?.isContentEditable || target?.matches?.('input, textarea, select')) return
     if (event.key === 'Escape' && preview) {
@@ -164,7 +187,7 @@ export default function App() {
     }
   }, [drafts])
 
-  const pendingSave = draftStatus !== 'clean' || status === 'saving' || status === 'error'
+  const pendingSave = draftStatus !== 'clean' || status === 'saving' || status === 'error' || access === 'conflict'
   useLayoutEffect(() => {
     if (!pendingSave) return
     function beforeLeaving(event: BeforeUnloadEvent) {
@@ -174,9 +197,10 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', beforeLeaving)
   }, [drafts, pendingSave])
 
-  async function run(label: string, action: () => Promise<void>) {
+  async function run(label: string, action: () => Promise<void>, switchesProject = false) {
     if (busyRef.current || !settleDraft()) return
     busyRef.current = true
+    if (switchesProject) projectTransition.begin()
     setBusy(label)
     workspace.setNotice(null)
     try {
@@ -211,18 +235,14 @@ export default function App() {
     setSelectionRequest({ id })
   }
 
-  function add(type: SectionType, duplicate?: Section) {
+  function add(type: SectionType, destination: SectionDestination, duplicate?: Section) {
     if (!page || !canAdd || !settleDraft()) return
     const section = duplicate ? { ...structuredClone(duplicate), id: newId(duplicate.type) } : newSection(type)
-    const accepted = workspace.edit((project) => updatePage(project, page.id, (current) => {
-      const sections = [...current.sections]
-      if (duplicate) sections.splice(sections.findIndex((entry) => entry.id === duplicate.id) + 1, 0, section)
-      else sections.push(section)
-      return { ...current, sections }
-    }))
+    const accepted = workspace.edit((project) => updatePage(project, page.id, (current) => insertSection(current, section, destination)))
     if (accepted) {
       revealSection(section.id)
       setDialog(undefined)
+      workspace.setNotice({ kind: 'info', text: sectionInfo[type].label + (duplicate ? ' duplicated.' : ' added.') })
     }
   }
 
@@ -273,22 +293,29 @@ export default function App() {
   }
 
   async function upload(path: FieldPath, file: File, alt: string) {
-    if (!project || !page || !selected) return
+    if (busyRef.current || readOnly || !project || !page || !selected) return
     const { id: projectId } = project
     const { id: sectionId } = selected
     const captured = selected
     try {
-      if (file.size > limits.assetBytes) throw new Error('Images can be up to 8 MB.')
-      const type = identifyImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))
-      if (!type) throw new Error('Choose a PNG, JPEG, WebP, or GIF image.')
-      const id = newId('image')
-      const asset = { id, file: 'assets/' + id + '.' + imageTypes[type], mediaType: type }
-      const blob = file.slice(0, file.size, type)
-      await checkAsset(blob, asset, true)
-      const latest = workspace.live.current?.present
-      if (latest?.id !== projectId || findSection(latest, page.id, sectionId) !== captured) throw new Error('The section changed while checking the image. Choose the image again.')
-      workspace.edit((project) => updateSection({ ...project, assets: [...project.assets, asset] }, page.id, sectionId,
-        (section) => changeContent(section, path, { assetId: id, alt })), { files: new Map([[id, blob]]) })
+      await projectTransition.applyWhenReady(async () => {
+        if (file.size > limits.assetBytes) throw new Error('Images can be up to 8 MB.')
+        const type = identifyImage(new Uint8Array(await file.slice(0, 12).arrayBuffer()))
+        if (!type) throw new Error('Choose a PNG, JPEG, WebP, or GIF image.')
+        const id = newId('image')
+        const asset = { id, file: 'assets/' + id + '.' + imageTypes[type], mediaType: type }
+        const blob = file.slice(0, file.size, type)
+        await checkAsset(blob, asset, true)
+        return { asset, blob }
+      }, ({ asset, blob }) => {
+        const latest = workspace.live.current?.present
+        if (latest?.id !== projectId || findSection(latest, page.id, sectionId) !== captured) {
+          throw new Error('The section changed while checking the image. Choose the image again.')
+        }
+        const accepted = workspace.edit((project) => updateSection({ ...project, assets: [...project.assets, asset] }, page.id, sectionId,
+          (section) => changeContent(section, path, { assetId: asset.id, alt })), { files: new Map([[asset.id, blob]]) })
+        if (!accepted && !workspace.canEdit()) throw new Error('Editing access changed while checking the image. Work on a copy to add it.')
+      })
     } catch (error) {
       workspace.setNotice({ kind: 'error', text: message(error) })
     }
@@ -298,65 +325,118 @@ export default function App() {
     await run('Checking project…', async () => {
       const current = workspace.live.current
       const bundle = await importArchive(file, file.name, current ? currentBundle(current) : undefined).catch((error) => {
+        setDialog(undefined)
         throw new Error(message(error) + ' Fix site.json or choose another project file. Your current project is unchanged.', { cause: error })
       })
       await workspace.replace(bundle, 'import')
       resetView()
-    })
+    }, true)
   }
 
-  async function handleExport(kind: 'static' | 'editable' | 'design') {
+  async function handleExport(kind: 'static' | 'editable' | 'design', fromAgent = false) {
     await run('Preparing download…', async () => {
       const current = workspace.live.current
       if (!current) return
       const filename = current.present.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'openpage'
       if (kind === 'design') saveDownload(designMarkdown(current.present), 'DESIGN.md', 'text/markdown;charset=utf-8')
       else saveDownload(await exportArchive(currentBundle(current), kind), filename + (kind === 'static' ? '-site.zip' : '-project.zip'), 'application/zip')
-      setDialog(undefined)
-      workspace.setNotice({ kind: 'info', text: 'Download prepared.' })
+      const text = kind === 'editable' ? 'Project download prepared. Reimport the ZIP to keep editing.'
+        : kind === 'static' ? 'Site download prepared. Extract the entire ZIP, then open index.html or upload the extracted files to a static host.'
+          : 'Design guide download prepared.'
+      if (fromAgent) setAgentNote(text)
+      else {
+        setDialog(undefined)
+        workspace.setNotice({ kind: 'info', text })
+      }
     })
   }
 
-  if (!history || !project || !page) {
-    return <div className="editor editor-loading"><div className="topbar"><span className="brand"><span className="brand-mark" /> OpenPage</span></div>
-      <div className="loading" role="status">Opening your workspace…</div></div>
+  function startTemplate(id: TemplateId) {
+    void run('Creating project…', async () => {
+      await workspace.replace(await loadTemplate(id), 'new')
+      resetView()
+    }, true)
   }
-  const label = draftStatus === 'editing' ? 'Editing…' : draftStatus === 'invalid' ? 'Invalid text'
+
+  function openLocal(id: string) {
+    void run('Opening project…', async () => { await workspace.open(id); resetView() }, true)
+  }
+
+  function pickImport() {
+    if (!readOnly && settleDraft()) importPicker.current?.click()
+  }
+
+  function openAgent() {
+    if (!settleDraft()) return
+    setAgentNote(undefined)
+    setDialog('agent')
+  }
+
+  const picker = <input ref={importPicker} hidden type="file" accept=".zip,.json,application/zip,application/json" onChange={(event) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (file) void handleImport(file)
+  }} />
+  const alert = notice && <div className="notice toast" data-tone={notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}>
+    <span>{notice.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => workspace.setNotice(null)}><X size={14} /></button>
+  </div>
+  const launcher = <ProjectLauncher busy={Boolean(busy)} projects={projects} onStart={startTemplate} onImport={pickImport} onOpen={openLocal} />
+
+  if (!history || !project || !page) {
+    return <div className="editor editor-launcher"><header className="topbar"><span className="brand"><span className="brand-mark" />OpenPage</span>
+      <button className="text-button" onClick={onAbout}>About OpenPage</button></header>
+      <main className="launcher-scroll">
+        {status === 'loading' ? <div className="loading" role="status">Opening your workspace…</div> : launcher}
+        {busy && <div className="launcher-busy loading" role="status">{busy}</div>}
+      </main>
+      {picker}{alert}
+    </div>
+  }
+  const label = draftStatus === 'editing' ? 'Editing…' : draftStatus === 'invalid' ? 'Invalid text' : readOnly ? 'Read-only'
     : status === 'saved' ? 'Saved' : status === 'error' ? 'Save failed' : 'Saving…'
   const labelState = draftStatus === 'editing' ? 'saving' : draftStatus === 'invalid' ? 'error' : status
   const visibleProject = projects.some((entry) => entry.id === project.id)
   const assetUrl = (id: string) => urls.get(id)
 
-  return <TextDraftContext value={drafts}><div className={'editor' + (preview ? ' preview-mode' : '')}>
+  return <TextDraftContext value={drafts}><div className={'editor' + (preview || readOnlyView ? ' preview-mode' : '') + (readOnly ? ' tab-locked' : '')}>
     <header className="topbar">
       <span className="brand"><span className="brand-mark" aria-hidden="true" />OpenPage</span>
-      <button className="project-heading" title="Rename project" disabled={Boolean(busy)} onClick={() => {
+      <button className="project-heading" title="Rename project" disabled={Boolean(busy) || readOnly} onClick={() => {
         if (settleDraft()) { setRename(project.name); setDialog('rename') }
       }}>
         <span>{project.name}</span><ChevronDown size={15} />
       </button>
       <span className="save-state" data-state={labelState} role="status">{label}</span>
       <div className="history-actions" aria-label="Edit history">
-        <button className="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={!history.past.length && draftStatus === 'clean' || Boolean(busy)} onClick={() => travel('undo')}><Undo2 size={18} /></button>
-        <button className="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={!history.future.length || Boolean(busy)} onClick={() => travel('redo')}><Redo2 size={18} /></button>
+        <button className="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={!history.past.length && draftStatus === 'clean' || Boolean(busy) || readOnly} onClick={() => travel('undo')}><Undo2 size={18} /></button>
+        <button className="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={!history.future.length || Boolean(busy) || readOnly} onClick={() => travel('redo')}><Redo2 size={18} /></button>
       </div>
       <div className="device-switch" aria-label="Viewport">
         <button aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={16} /><span>Desktop</span></button>
         <button aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={16} /><span>Mobile</span></button>
       </div>
       <div className="top-actions">
-        <button className="secondary" aria-pressed={preview} onClick={() => { if (settleDraft()) setPreview(!preview) }}><Eye size={17} />{preview ? 'Exit preview' : 'Preview'}</button>
+        {!readOnly && <button className="secondary" aria-pressed={preview} onClick={() => { if (settleDraft()) setPreview(!preview) }}><Eye size={17} />{preview ? 'Exit preview' : 'Preview'}</button>}
         <button className="primary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('export') }}><Upload size={16} />Export</button>
       </div>
     </header>
+    {readOnly && <div className="tab-safety" role="status"><ShieldAlert size={18} aria-hidden="true" />
+      <div><strong>{access === 'conflict' ? 'Editing access moved to another tab' : 'Read-only in this tab'}</strong>
+        <span>{access === 'conflict' ? 'This local view is preserved. Download or copy it before reopening the latest saved version.' : 'This project may be open in another tab. Reopen the latest saved version to continue editing here.'}</span></div>
+      <div className="tab-safety-actions">
+        <button className="secondary" disabled={Boolean(busy)} onClick={() => void handleExport('editable')}>Download project</button>
+        <button className="secondary" disabled={Boolean(busy)} onClick={() => void run('Creating a copy…', async () => { await workspace.fork(); resetView() }, true)}>Work on a copy</button>
+        <button className="primary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('reopen') }}>Edit in this tab</button>
+      </div>
+    </div>}
     <main className="workspace" inert={Boolean(busy)}>
-      {!preview && <aside className="sidebar" aria-label="Project and sections">
+      {!preview && !readOnlyView && <aside className="sidebar" aria-label="Project and sections" inert={readOnly}>
         <div className="panel-scroll">
           <div className="project-controls">
             <label className="field"><span>Project</span>
               <select value={project.id} disabled={Boolean(busy)} onChange={(event) => {
                 const id = event.target.value
-                void run('Opening project…', async () => { await workspace.open(id); resetView() })
+                openLocal(id)
               }}>
                 {!visibleProject && <option value={project.id}>{project.name}</option>}
                 {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.id === project.id ? project.name : entry.name}</option>)}
@@ -399,24 +479,26 @@ export default function App() {
             </div>}
         </div>
         <div className="panel-actions">
+          {tip && <div className="editor-tip">
+            <span>Add a section → Edit the content → Download your site</span>
+            <button className="icon-button" aria-label="Dismiss editor tip" onClick={() => {
+              setTip(false)
+              try { localStorage.setItem('openpage-editor-tip-dismissed', 'true') } catch { /* This preference can stay session-only. */ }
+            }}><X size={13} /></button>
+          </div>}
           <button className="secondary add-section" disabled={!canAdd || Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('library') }}><Plus size={17} />Add section</button>
-          <button className="secondary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) importPicker.current?.click() }}><Upload size={15} />Import project</button>
-          <input ref={importPicker} hidden type="file" accept=".zip,.json,application/zip,application/json"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0]
-              event.currentTarget.value = ''
-              if (file) void handleImport(file)
-            }} />
+          <button className="secondary" disabled={Boolean(busy)} onClick={pickImport}><Upload size={15} />Import project</button>
+          <button className="secondary" disabled={Boolean(busy)} onClick={openAgent}><Sparkles size={15} />Edit with your AI</button>
         </div>
       </aside>}
-      <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview} selected={selected?.id} selectionRequest={selectionRequest}
+      <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
         resolveAsset={assetUrl} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
-      {!preview && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
+      {!preview && !readOnlyView && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
         onContent={(path, value, edit) => Boolean(selected && (edit || settleDraft()) && change(selected.id, path, value, edit))}
         onStyle={(style) => { if (selected && settleDraft()) workspace.edit((project) => updateSection(project, page.id, selected.id, (section) => ({ ...section, style }))) }}
         onUpload={upload}
         onSwitchTab={settleDraft}
-        onDuplicate={() => { if (selected) add(selected.type, selected) }}
+        onDuplicate={() => { if (selected) add(selected.type, { after: selected.id }, selected) }}
         onDelete={() => {
           if (!selected || !settleDraft()) return
           const at = page.sections.findIndex((section) => section.id === selected.id)
@@ -425,41 +507,37 @@ export default function App() {
         }} canDuplicate={canAdd} />}
     </main>
     <footer className="statusbar">
-      <span><Layers size={15} />{page.sections.length} {page.sections.length === 1 ? 'section' : 'sections'}</span>
+      <span><Layers size={15} />{page.sections.length} {page.sections.length === 1 ? 'section' : 'sections'}
+        <button className="text-button status-about" onClick={() => { if (settleDraft()) onAbout() }}>About OpenPage</button></span>
       <span>{busy ? <span className="loading" role="status">{busy}</span>
         : draftStatus === 'invalid' ? 'Correct the text or press Escape to discard.'
         : draftStatus === 'editing' ? 'Editing…'
+        : readOnly ? 'Read-only in this tab'
         : status === 'saved'
         ? <><CheckCircle2 size={15} />Saved on this device</>
         : status === 'error' ? <button className="secondary retry-save" onClick={() => void run('Saving…', workspace.flush)}>Retry save</button> : label}</span>
     </footer>
-    {notice && <div className="notice toast" data-tone={notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}>
-      <span>{notice.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => workspace.setNotice(null)}><X size={14} /></button>
-    </div>}
-    {dialog === 'new' && <Modal title="Create a project" onClose={() => setDialog(undefined)}>
-      <p className="muted dialog-intro">Start blank or make one of these sites your own.</p>
-      <div className="option-list">{templates.map((template) => <button className="dialog-option" key={template.id} disabled={Boolean(busy)}
-        onClick={() => void run('Creating project…', async () => { await workspace.replace(await loadTemplate(template.id), 'new'); resetView() })}>
-        <span className={'template-icon preset-' + template.preset}>{template.id === 'blank' ? <Plus size={20} /> : template.id === 'coffee' ? <Coffee size={20} /> : template.id === 'portfolio' ? <FileCode2 size={20} /> : <Store size={20} />}</span>
-        <span><strong>{template.name}</strong><small>{template.description}</small></span>
-      </button>)}</div>
-    </Modal>}
-    {dialog === 'library' && <Modal title="Add a section" onClose={() => setDialog(undefined)}>
-      <div className="option-list block-options">{(Object.keys(sectionInfo) as SectionType[]).map((type) => {
-        const Icon = blockIcons[type]
-        const info = sectionInfo[type]
-        return <button key={type} className="dialog-option" onClick={() => add(type)}><Icon size={19} />
-          <span><strong>{info.label}</strong><small>{info.description}</small></span></button>
-      })}</div>
-    </Modal>}
+    {picker}{alert}
+    {dialog === 'new' && !readOnly && <Modal title="Create a project" className="launcher-dialog" onClose={() => setDialog(undefined)}>{launcher}</Modal>}
+    {dialog === 'library' && !readOnly && <SectionLibrary theme={project.theme}
+      selected={selected && { id: selected.id, label: sectionLabel(selected) }} empty={!page.sections.length}
+      onClose={() => setDialog(undefined)} onAdd={add} />}
     {dialog === 'export' && <Modal title="Export project" onClose={() => setDialog(undefined)}>
       <div className="option-list">
-        <button className="dialog-option" disabled={Boolean(busy)} onClick={() => void handleExport('editable')}><Download size={20} /><span><strong>Editable project ZIP</strong><small>Back up or hand off site.json, DESIGN.md, and images.</small></span></button>
-        <button className="dialog-option" disabled={Boolean(busy)} onClick={() => void handleExport('static')}><FileCode2 size={20} /><span><strong>Static site ZIP</strong><small>Standalone HTML, CSS, and images. You can reopen it in OpenPage.</small></span></button>
+        <p className="muted">{readOnly ? 'Download this local view as a project ZIP to keep a portable copy.' : 'Projects stay in this browser. Download a project ZIP for a portable backup.'}</p>
+        <button className="dialog-option" disabled={Boolean(busy)} onClick={() => void handleExport('editable')}><Download size={20} /><span><strong>Download project</strong><small>Editable ZIP with your content, images, and agent instructions.</small></span></button>
+        <button className="dialog-option" disabled={Boolean(busy)} onClick={() => void handleExport('static')}><FileCode2 size={20} /><span><strong>Download site</strong><small>Standalone ZIP with HTML, CSS, and images.</small></span></button>
         <button className="dialog-option" disabled={Boolean(busy)} onClick={() => void handleExport('design')}><FileText size={20} /><span><strong>DESIGN.md</strong><small>Share the current theme and section structure.</small></span></button>
+        <button className="dialog-option" onClick={openAgent}><Sparkles size={20} /><span><strong>Edit with your AI</strong><small>Download the project and copy a prompt for your own agent.</small></span></button>
       </div>
     </Modal>}
-    {dialog === 'rename' && <Modal title="Rename project" onClose={() => setDialog(undefined)}>
+    {dialog === 'agent' && <AgentDialog busy={Boolean(busy)} readOnly={readOnly} downloadNote={agentNote}
+      onDownload={() => void handleExport('editable', true)} onImport={pickImport} onClose={() => setDialog(undefined)} />}
+    {dialog === 'reopen' && <Modal title="Reopen latest project" onClose={() => setDialog(undefined)}>
+      <p>Open the latest saved version and move editing access to this tab. Download this local view or work on a copy first if it contains changes you want to keep.</p>
+      <button className="primary" disabled={Boolean(busy)} onClick={() => void run('Reopening project…', async () => { await workspace.reopen(); resetView() }, true)}>Reopen latest</button>
+    </Modal>}
+    {dialog === 'rename' && !readOnly && <Modal title="Rename project" onClose={() => setDialog(undefined)}>
       <form onSubmit={(event) => {
         event.preventDefault()
         if (workspace.edit((project) => ({ ...project, name: rename.trim() }))) setDialog(undefined)

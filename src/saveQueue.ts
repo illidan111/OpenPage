@@ -1,14 +1,15 @@
 import type { Bundle, Project } from './model.ts'
 
-export function createSaveQueue(write: (bundle: Bundle) => Promise<void>) {
+export function createSaveQueue<T extends Bundle>(write: (bundle: T) => Promise<void>) {
   let stored: Project | undefined
   let pending: { project: Project; result: Promise<void> } | undefined
   let tail = Promise.resolve()
 
   return {
     markStored(project: Project) { stored = project },
+    settled() { return tail },
     isStored(project: Project) { return !pending && project === stored },
-    enqueue(bundle: Bundle): Promise<void> {
+    enqueue(bundle: T): Promise<void> {
       const { project } = bundle
       if (pending?.project === project) return pending.result
       if (!pending && stored === project) return Promise.resolve()
