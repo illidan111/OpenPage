@@ -1,89 +1,59 @@
 # OpenPage
 
-OpenPage is a local-first website builder for small, section-based sites. Arrange supported sections visually, edit their content, choose a coordinated theme, and keep the editable project portable so another editor or AI coding agent can work with the same documented JSON format.
+OpenPage is a free, open-source visual builder for small websites. Edit supported sections, work with your own AI agent, and download the complete project.
 
-**Release status:** OpenPage is a local release candidate (0.1.1-rc.1), not a publicly deployed builder. There is no OpenPage account, server, or cloud project storage.
+**Status:** OpenPage is a local candidate 0.2.0-rc.1. The first-run walkthrough was completed in Chromium-based IAB; see [docs/FIRST_RUN_ACCEPTANCE.md](docs/FIRST_RUN_ACCEPTANCE.md) for observed outcomes and limits. OpenPage is not publicly deployed or hosted. There is no account, cloud storage, or built-in AI service.
 
-![OpenPage editor with the Sunday Coffee example](docs/design/editor-verified.jpg)
-
-## Requirements
-
-- Node.js 22.12.0 or newer
-- npm (the version bundled with a current Node.js release is suitable)
+![OpenPage editor with the Sunday Coffee example](docs/design/editor-first-run.jpg)
 
 ## Run locally
 
-From this directory:
+Requirements: Node.js 22.12.0 or newer and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The editor runs in your browser; saved projects and their image files stay in that browser's IndexedDB. Browser storage quota and private browsing behavior depend on the browser. Use **Export project** to save an editable ZIP backup somewhere you control.
+Open the local URL printed by Vite. Build and inspect a production preview with `npm run build` and `npm run preview`. Run the Vitest suite with `npm run test`. Validate a project and sibling resources with `npm run validate -- path/to/site.json`. Recorded checks are in [docs/QA.md](docs/QA.md); current release status is in [docs/STATUS.md](docs/STATUS.md).
 
-## Build and checks
+## What you can make
 
-```sh
-npm run build
-npm run preview
-npm run test
-npm run validate -- examples/coffee/site.json
-npm run validate -- examples/portfolio/site.json
-npm run validate -- examples/services/site.json
-```
+The documented project format supports eight section types—navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer—and three design presets: editorial, signal, and studio. It does not support arbitrary HTML, React, CSS, or JavaScript editing.
 
-`npm run build` runs the TypeScript check and creates the production app in `dist/`. `npm run preview` serves that build locally. `npm run test` runs the Vitest suite. `npm run validate -- <path>` validates a project JSON document and any sibling assets. Recorded verification results are in [docs/QA.md](docs/QA.md); current release state is in [docs/STATUS.md](docs/STATUS.md).
+The three included starter sites are fictional demos:
 
-## What you can build
+- [Sunday Coffee](examples/coffee/site.json) — warm editorial café site.
+- [Alex Rivera](examples/portfolio/site.json) — signal-style developer portfolio.
+- [Northline Studio](examples/services/site.json) — studio and interiors service site.
 
-OpenPage's v1 document supports eight section types: navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer. Three coordinated design presets are included: **editorial**, **signal**, and **studio**. The model supports up to eight pages, but this is a constrained section editor rather than a general page-layout or source-code tool.
+Photos and their provenance are listed in [docs/ASSETS.md](docs/ASSETS.md).
 
-Three fictional examples are included and available as starter projects in the editor:
+## First run
 
-- [Sunday Coffee](examples/coffee/site.json) — warm editorial café demo.
-- [Alex Rivera portfolio](examples/portfolio/site.json) — high-contrast developer portfolio concept.
-- [Northline Studio](examples/services/site.json) — bright studio / interiors services demo.
+On a clean visit, choose **Start blank**, **Choose a template**, or **Open project**. A template can be previewed before you create a project. Existing projects continue to open from this browser. The About page is available at `?view=about` and the **Open editor** button returns to the builder.
 
-The names, projects, testimonials, and business details in these examples are fictional. Photo provenance is documented in [docs/ASSETS.md](docs/ASSETS.md).
+Select a section to edit its text and settings. **Add section** opens a visual library; choose a category and a placement such as after the selected section, at the start, or at the end of the page. Theme presets preserve custom colors, font, spacing, and radius. **Reset custom theme settings** removes global overrides while keeping section styles and content; the change can be undone.
 
-## Project portability
+Projects and image files are saved in IndexedDB in this browser on this device. They are not synced between devices. Download a project ZIP as a portable backup before clearing browser data or moving your work. Use one editing tab per project. If another tab has editing access, this tab shows **Read-only in this tab** or **Editing access moved to another tab** and keeps its in-memory work. Choose **Download project**, **Work on a copy**, or **Edit in this tab**, then **Reopen latest** to open the latest saved version and move editing access here. A read-only reservation may remain after the previous tab is closed or this page is reloaded; use **Edit in this tab → Reopen latest** to claim access even then. Download or make a copy first if the current tab has changes you need to keep.
 
-- **Editable project ZIP:** includes `site.json` and local image files. Import it in OpenPage to continue editing or give the files to an external coding agent.
-- **Static site ZIP:** includes standalone HTML pages, stylesheet, local images, `site.json`, and generated `DESIGN.md`. It can be served independently of the editor.
-- **JSON import:** use for a document-only change when its referenced assets are already available to the current project. Use an editable ZIP when adding or replacing files.
+## Keep editing or download a site
 
-To view a static export without a development tool, extract the ZIP and double-click `index.html`. The static export uses local HTML, CSS, and images and does not need the OpenPage editor. For an optional server-like local preview, open a terminal in the extracted directory and run:
+Choose **Download project** for an editable ZIP containing `site.json`, `assets/`, `DESIGN.md`, `AGENTS.md`, `FORMAT.md`, and `project.schema.json`. Re-import it with **Open project** or **Import result** to keep editing. Choose **Download site** for standalone HTML, CSS, and local images. Extract the full ZIP and open `index.html` directly, or upload the extracted files to a static host. OpenPage does not provide hosting, form delivery, payments, or other backend services.
 
-```sh
-python -m http.server 8080
-```
+## Edit with your own AI agent
 
-Then open `http://localhost:8080`. You can also upload the extracted files to an ordinary static web host. OpenPage does not provide hosting. Static output has no server-side features; contact details are links, and no form submission, payment, or data processing service is included.
-
-## Editing with an external AI agent
-
-1. Export an editable project ZIP and extract it into a working directory.
-2. Provide the agent both the extracted project folder and this separate OpenPage source folder. The exported ZIP contains project files only; it does not include `AGENTS.md`, `docs/FORMAT.md`, or the validator.
-3. Ask the agent to make the requested content or theme change while preserving existing IDs and supported v1 fields. It should edit the extracted project, not the OpenPage source folder.
-4. From the OpenPage source folder, validate the extracted file with an absolute path, for example in PowerShell: `npm run validate -- "C:\Users\you\Downloads\my-site\site.json"`.
-5. Keep `site.json` at the ZIP root with any referenced `assets/`, then re-import the updated editable ZIP.
-
-The optional generated `DESIGN.md` describes the exported project's design and section structure. It is reference material; `site.json` remains the source of truth. OpenPage has no built-in AI and does not need an API key.
+Use **Edit with your AI** to download the project, copy a prompt, and import the returned ZIP. Give the agent the editable ZIP; its `AGENTS.md`, `FORMAT.md`, and `project.schema.json` describe the supported project contract. The ZIP contains a machine-readable schema, not an executable validator. Re-import performs the editor's structural, semantic, and asset validation. An agent with a separate OpenPage source checkout can optionally run `npm run validate -- path/to/site.json`; that CLI is not bundled in the project ZIP.
 
 ## Documentation
 
-- [Quick Start for site builders](docs/QUICK_START.md)
+- [Quick Start](docs/QUICK_START.md)
 - [Project format v1](docs/FORMAT.md)
-- [Architecture and release plan](docs/ARCHITECTURE.md)
-- [External agent and development instructions](AGENTS.md)
+- [Architecture and first-run spec](docs/ARCHITECTURE.md), [FIRST_RUN_SPEC.md](docs/FIRST_RUN_SPEC.md)
+- [External-agent instructions](AGENTS.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
-- [QA results](docs/QA.md)
-- [Release status](docs/STATUS.md)
+- [QA results](docs/QA.md) and [release status](docs/STATUS.md)
 - [Demo image provenance](docs/ASSETS.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
-- [License](LICENSE)
 
-## License
-
-OpenPage-authored code is distributed under the MIT License; see [LICENSE](LICENSE). Third-party dependencies retain their own notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The demo photos are AI-generated and have a separate provenance note; no exclusive-rights or legal-status claim is made for them.
+OpenPage-authored code is under the [MIT License](LICENSE); third-party notices remain in the distribution.

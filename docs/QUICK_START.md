@@ -1,59 +1,50 @@
 # Quick Start
 
-This guide is for using OpenPage after the editor is open in your browser. If you are starting the app from its source folder, follow the [README setup steps](../README.md#run-locally) first.
+This guide is for using OpenPage after the app is open in your browser. For a source checkout, start with [Run locally](../README.md#run-locally).
 
-## Start a site
+## Choose a starting point
 
-1. Choose **New** in the left project panel.
-2. Pick **Blank page** to start empty, or choose **Sunday Coffee**, **Alex Rivera**, or **Northline Studio** to begin with a complete example.
-3. In **Sections**, select a row to bring that part of the page into view and open its settings. Choose **Add section** to add another supported block.
+On the launch screen, choose one of three paths:
 
-## Edit the page
+- **Start blank** opens an empty page.
+- **Choose a template** lets you preview Sunday Coffee, Alex Rivera, or Northline Studio before selecting **Use this template**. Previewing or cancelling does not create or save a project.
+- **Open project** imports a project ZIP or a `site.json` file.
 
-- Click editable text on the page or use the fields in the right inspector. The top status shows **Editing…** as soon as you begin typing. Accepted edits autosave after a short pause; leaving a field or using its commit key can save sooner.
-- In a multiline inspector field, **Enter** inserts a new line and **Ctrl + Enter** (Windows/Linux) or **⌘ + Enter** (Mac) commits. In page text, **Enter** commits and **Shift + Enter** inserts a line break.
-- If a field shows a validation error, the text stays in place for correction. Fix the value or press **Escape** to discard text since its last accepted save. You cannot switch sections/projects or export while an invalid field is active.
-- Use the section drag handle to reorder a section. You can also use the Move up/Move down controls, or press **Alt + ↑ / ↓** while the handle is focused.
-- Select a section's image in the inspector to replace it with a local PNG, JPEG, WebP, or GIF. Add useful alt text for readers using assistive technology.
-- Open **Theme** in the left panel to choose a preset or adjust its supported colors, font, spacing, and corner style.
-- Use **Undo** and **Redo** in the top bar as you work. Switch between **Desktop** and **Mobile** to inspect the page at a narrow viewport. Choose **Preview** to hide editing panels.
+A saved project still opens from this browser. Use the launcher when you want to create or open a different one. The optional editor tip is **Add a section → Edit the content → Download your site**. The compact About page is available at `?view=about`; choose **Open editor** to return.
 
-## Saving and backups
+## Edit sections
 
-The top bar moves through **Editing…**, **Saving…**, **Saved**, or **Save failed**. The footer says **Saved on this device** after a completed write. Text changes made during one focus session are grouped as one Undo step; Undo reverts that accepted group. Pending writes may trigger the browser's leave-page warning. Wait for **Saved on this device** before reloading or closing the tab. Projects are stored in this browser's local IndexedDB; they are not uploaded to an OpenPage account or synchronized between browsers. Keep an export backup before clearing browser data or moving to another device. OpenPage does not merge concurrent edits from multiple tabs, so use one editing tab per project.
+Select a section in the left list or on the page. Edit text directly on the page or use the right-hand content fields. Replace images and edit alt text in the inspector.
 
-Choose **Export** to pick an output:
+Choose **Add section** to open the visual library. Filter with **All**, **Structure**, **Content**, or **Offers & proof**. Choose where to insert the block: **After [selected section]**, **Start of page**, or **End of page**. New sections are selected after insertion and can be undone.
 
-- **Editable project ZIP** keeps `site.json`, local images, and project design notes together. This is the right backup and handoff file when you want to keep editing.
-- **Static site ZIP** contains the exported HTML, CSS, and local images, and can be opened independently from OpenPage. It can also be imported back into OpenPage.
-- **DESIGN.md** downloads the current project's theme and section notes on their own.
+Drag the section handle to reorder sections, use the move controls, or press **Alt + ↑ / ↓** while the handle is focused. **Desktop**, **Mobile**, and **Preview** change the view of the site.
 
-To continue a saved project later in this browser, select it from the **Project** menu. To move it to another browser or preserve it outside browser storage, download an **Editable project ZIP**. Import a ZIP with **Import project** in the left panel. OpenPage also accepts a `site.json` file, but a JSON file cannot carry new image bytes; use the ZIP when assets are added or replaced.
+## Themes and undo
 
-## View a static site
+Choose a preset in **Theme**. **Custom settings are kept when you switch themes**: explicit global colors, font, spacing, and radius stay set, while other values inherit the selected preset. Choose **Reset custom theme settings** to remove only those global overrides; section styles, copy, resources, and order remain. Both preset selection and reset are single undoable changes. Use **Undo** or **Redo** in the top bar to reverse changes.
 
-Extract all files from the **Static site ZIP**, then double-click `index.html` to open it in your browser. The export is a standalone collection of local HTML, CSS, and images.
+## Saving and tab conflicts
 
-If you prefer an optional server-like local preview and have Python installed, open a terminal in the extracted folder and run:
+Work is saved locally in this browser's IndexedDB, on this device. It is not uploaded to an account or synced across devices. The editor reports editing/saving status; wait for **Saved on this device** before reloading or closing the tab. Download a project ZIP regularly to keep a portable backup.
 
-```sh
-python -m http.server 8080
-```
+Use one editing tab per project. If another tab has editing access, this tab shows **Read-only in this tab** or **Editing access moved to another tab** and keeps its in-memory work. Choose **Download project**, **Work on a copy**, or **Edit in this tab**, then confirm **Reopen latest** to open the latest saved project here. A read-only reservation may remain after reloading or closing the previous tab; use **Edit in this tab → Reopen latest** to claim access even then. This loads the latest saved project in this tab. Download or work on a copy first if there is local work you need to keep. Changes are not merged automatically. If an active field has a validation error, correct it or press **Escape** before switching tabs or recovering.
 
-Then open `http://localhost:8080`. You can also upload the extracted files to a static web host. OpenPage does not host sites. Static exports do not include a backend: contact details are links, and forms, payments, and data processing are not provided.
+## Download and reopen
 
-## Work with an external AI agent
+Choose **Download project** for an editable ZIP containing `site.json`, `assets/`, `DESIGN.md`, `AGENTS.md`, `FORMAT.md`, and `project.schema.json`. Open it with **Open project** or **Import result** to continue editing. The package includes a machine-readable JSON schema but no executable validation CLI. Import performs additional structural, semantic, and asset-file checks; an external agent can run the validator only if it also has a source checkout.
 
-1. Export and extract an **Editable project ZIP**.
-2. Provide the agent both the extracted project folder and the separate OpenPage source folder. The exported ZIP contains project data and resources only; it does not include the repository's `AGENTS.md`, `docs/FORMAT.md`, schema, or validator.
-3. Ask it to read `AGENTS.md` and `docs/FORMAT.md` from the source folder, preserve the project version and IDs, and edit only documented `site.json` fields. Keep the change in the extracted project folder; do not edit the OpenPage source.
-4. Have it return an updated ZIP with `site.json` at the archive root and referenced images under `assets/`.
-5. From the OpenPage source folder, validate the extracted project before reimporting. For example, in Windows PowerShell, replace the example path with your extracted location:
+Choose **Download site** for a standalone static ZIP. Extract all files and open `index.html` directly, or upload the extracted files to a static host. There is no built-in hosting, form delivery, or backend. Python's `python -m http.server 8080` is an optional local preview if you prefer a server.
 
-   ```powershell
-   npm run validate -- "C:\Users\you\Downloads\my-site\site.json"
-   ```
+## Edit with your AI
 
-6. Import the returned ZIP with **Import project** to continue editing.
+1. Choose **Edit with your AI**, then **Download project**.
+2. Give the ZIP and the copied prompt to your own agent. The ZIP includes the project instructions, format guide, and machine schema.
+3. Ask the agent to edit supported fields and sections, preserve the version and existing IDs, keep required assets, and return a ZIP with `site.json` at the archive root.
+4. Choose **Import result**. OpenPage validates the returned project and its resources before replacing anything.
 
-OpenPage supports its documented section format; it does not convert arbitrary HTML, React, JavaScript, or CSS into editable blocks.
+If clipboard access is unavailable, use the selectable prompt text. OpenPage does not provide an AI agent or require an API key.
+
+## About OpenPage
+
+The About page is available with `?view=about`. It explains local project storage, using your own agent, and standalone export. The **Open editor** button returns to the project launcher or current editor state.
