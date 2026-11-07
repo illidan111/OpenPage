@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "id": "alex-rivera-portfolio",
+  "name": "Alex Rivera — Developer Portfolio (Fictional Demo)",
+  "theme": {
+    "preset": "signal",
+    "colors": {
+      "background": "#101210",
+      "text": "#F2F2EB",
+      "accent": "#D7F15A",
+      "surface": "#1D211D"
+    },
+    "font": "mono",
+    "spacing": "normal",
+    "radius": "square"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Alex Rivera — Developer Portfolio Demo",
+      "sections": [
+        {
+          "id": "portfolio-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "AR / DEV",
+            "links": [
+              {
+                "label": "Work",
+                "href": "#portfolio-work"
+              },
+              {
+                "label": "About",
+                "href": "#portfolio-about"
+              },
+              {
+                "label": "Contact",
+                "href": "#portfolio-contact"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "compact",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "portfolio-hero",
+          "type": "hero",
+          "content": {
+            "heading": "I build useful software for people.",
+            "body": "Product-minded frontend engineering, clear interfaces, and small details that make everyday tools feel considered.",
+            "primary": {
+              "label": "Selected work",
+              "href": "#portfolio-work"
+            },
+            "secondary": {
+              "label": "Get in touch",
+              "href": "#portfolio-contact"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "portfolio-work",
+          "type": "features",
+          "content": {
+            "heading": "Selected concept projects",
+            "intro": "Three fictional case studies created to demonstrate this portfolio layout. They are not client work or claims of shipped products.",
+            "items": [
+              {
+                "title": "Fieldnotes — inventory dashboard",
+                "body": "Concept project · Frontend and product UI. The exercise explores how a small shop might scan stock and flag items to review in a focused daily view."
+              },
+              {
+                "title": "Daymark — habit tracker",
+                "body": "Concept project · Interaction design and React prototype. A deliberately lightweight flow for recording routines without turning progress into a competition."
+              },
+              {
+                "title": "Wayfinder — transit data explorer",
+                "body": "Concept project · Data visualization and accessible interface. A sample map-and-list pattern for exploring service information across screen sizes."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "portfolio-about",
+          "type": "features",
+          "content": {
+            "heading": "A thoughtful build, from first sketch to interface",
+            "intro": "Alex Rivera is a fictional persona for this demo site.",
+            "items": [
+              {
+                "title": "Product UI",
+                "body": "Shape clear, consistent screens around the task people came to complete."
+              },
+              {
+                "title": "Frontend engineering",
+                "body": "Turn a considered design into responsive, maintainable web interfaces."
+              },
+              {
+                "title": "Prototyping",
+                "body": "Explore a useful interaction early and make room for feedback before polishing."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "portfolio-pricing",
+          "type": "pricing",
+          "content": {
+            "heading": "Sample ways to work together",
+            "intro": "Illustrative formats only. This fictional persona is not offering real services or accepting bookings.",
+            "items": [
+              {
+                "name": "Interface tune-up",
+                "price": "Sample scope",
+                "description": "A focused review of one important flow.",
+                "features": [
+                  "Map the key steps",
+                  "List clarity improvements",
+                  "Share a concise handoff"
+                ]
+              },
+              {
+                "name": "Prototype sprint",
+                "price": "Sample scope",
+                "description": "A small clickable concept for a product question.",
+                "features": [
+                  "Choose one question",
+                  "Build a focused prototype",
+                  "Capture next-step notes"
+                ]
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "portfolio-testimonials",
+          "type": "testimonials",
+          "content": {
+            "heading": "Placeholder quote layout",
+            "intro": "The following text is fictional sample content, not a real endorsement.",
+            "items": [
+              {
+                "quote": "“A sample quote can show how this card looks while a real portfolio owner gathers approved feedback.”",
+                "name": "Sample Client",
+                "role": "Fictional placeholder"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "portfolio-faq",
+          "type": "faq",
+          "content": {
+            "heading": "A few practical notes",
+            "items": [
+              {
+                "question": "Is Alex available for projects?",
+                "answer": "No. Alex Rivera is a fictional persona used to demonstrate the portfolio format."
+              },
+              {
+                "question": "Are these real case studies?",
+                "answer": "No. Each project is a clearly labeled concept created for this demo."
+              },
+              {
+                "question": "Can I use the layout for my own portfolio?",
+                "answer": "Yes. Replace this sample content with your own accurate information and approved work."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "portfolio-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Make something useful",
+            "body": "This contact area is part of a fictional portfolio demo. The address below is an example placeholder, not a monitored inbox.",
+            "email": "hello@example.com",
+            "footer": "ALEX RIVERA · FICTIONAL PORTFOLIO DEMO",
+            "links": [
+              {
+                "label": "Back to the top",
+                "href": "#portfolio-navigation"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

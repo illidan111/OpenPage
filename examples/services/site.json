@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "id": "northline-studio",
+  "name": "Northline Studio — Services Company (Fictional Demo)",
+  "theme": {
+    "preset": "studio",
+    "colors": {
+      "background": "#F7F8F9",
+      "text": "#172C40",
+      "accent": "#D9654D",
+      "surface": "#E8EEF1"
+    },
+    "font": "sans",
+    "spacing": "airy",
+    "radius": "soft"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Northline Studio — Services Demo",
+      "sections": [
+        {
+          "id": "services-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "NORTHLINE / STUDIO",
+            "links": [
+              {
+                "label": "Services",
+                "href": "#services-offer"
+              },
+              {
+                "label": "Process",
+                "href": "#services-process"
+              },
+              {
+                "label": "FAQ",
+                "href": "#services-faq"
+              },
+              {
+                "label": "Contact",
+                "href": "#services-contact"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "services-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Make the next step clearer.",
+            "body": "A considered interiors studio helping homeowners shape practical, welcoming spaces—from early room planning to the details that bring a renovation together.",
+            "primary": {
+              "label": "Discuss a sample project",
+              "href": "#services-contact"
+            },
+            "image": {
+              "assetId": "northline-interior",
+              "alt": "Sunlit renovated living room with oak flooring, built-in shelving, and a quiet blue accent"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "services-offer",
+          "type": "features",
+          "content": {
+            "heading": "Thoughtful spaces, thoughtfully planned",
+            "intro": "From the first room sketch to the finishing decisions, good planning can make a home feel more considered and easier to live in.",
+            "items": [
+              {
+                "title": "Room planning",
+                "body": "Explore layouts, circulation, and storage so each room supports the routines that happen there."
+              },
+              {
+                "title": "Materials & finishes",
+                "body": "Build a cohesive direction for colors, surfaces, lighting, and the details that make a space feel complete."
+              },
+              {
+                "title": "Project coordination",
+                "body": "Keep decisions, priorities, and next steps clear as a renovation moves from idea toward implementation."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "services-process",
+          "type": "features",
+          "content": {
+            "heading": "A calm, considered process",
+            "items": [
+              {
+                "title": "01 · Understand",
+                "body": "Talk through the home, the people who use it, and what feels ready for a change."
+              },
+              {
+                "title": "02 · Plan",
+                "body": "Explore layouts and materials, then shape a direction that fits the brief and the space."
+              },
+              {
+                "title": "03 · Coordinate",
+                "body": "Organize design decisions and communicate next steps as the work progresses."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "services-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "Spaces with room to breathe",
+            "intro": "Natural light, warm materials, and considered details can make everyday rooms feel more welcoming.",
+            "items": [
+              {
+                "assetId": "northline-interior",
+                "alt": "Calm sample renovation concept showing a bright room with oak floors and simple built-ins"
+              }
+            ]
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "services-pricing",
+          "type": "pricing",
+          "content": {
+            "heading": "Ways to work together",
+            "intro": "The examples below demonstrate the pricing layout. Names, scopes, timing, and availability are sample content.",
+            "items": [
+              {
+                "name": "Room planning",
+                "price": "Sample scope",
+                "description": "A focused look at one room and the routines it needs to support.",
+                "features": [
+                  "Review the brief and room dimensions",
+                  "Explore a layout direction",
+                  "Capture practical next steps"
+                ]
+              },
+              {
+                "name": "Interior direction",
+                "price": "Sample scope",
+                "description": "A cohesive starting point for finishes, lighting, and material choices.",
+                "features": [
+                  "Agree a visual direction",
+                  "Gather material references",
+                  "Prepare a concise design summary"
+                ]
+              },
+              {
+                "name": "Project guidance",
+                "price": "Sample scope",
+                "description": "Organized design support for a defined part of a home project.",
+                "features": [
+                  "Set priorities and decisions",
+                  "Coordinate review points",
+                  "Document the current direction"
+                ]
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "services-testimonials",
+          "type": "testimonials",
+          "content": {
+            "heading": "A note from a sample client",
+            "intro": "Fictional sample testimonial — included only to demonstrate this section layout.",
+            "items": [
+              {
+                "quote": "“The room feels more considered, and every choice has a reason.”",
+                "name": "Fictional sample",
+                "role": "Placeholder — not a real client"
+              }
+            ]
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy",
+            "tone": "accent"
+          }
+        },
+        {
+          "id": "services-faq",
+          "type": "faq",
+          "content": {
+            "heading": "Frequently asked questions",
+            "items": [
+              {
+                "question": "What happens in an initial conversation?",
+                "answer": "It is a chance to talk about the home, the people who use it, and the decisions that would be helpful to explore."
+              },
+              {
+                "question": "Can you help with one room?",
+                "answer": "Yes. A focused room plan can be a useful way to work through layout, storage, lighting, and materials."
+              },
+              {
+                "question": "Can you coordinate with a contractor?",
+                "answer": "Project coordination can help keep design decisions and next steps organized alongside the people carrying out the work."
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "services-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Let’s talk about your space",
+            "body": "Northline Studio is a fictional demo company. These sample contact details are not monitored, and no form backend is configured.",
+            "email": "hello@example.com",
+            "phone": "+1 202-555-0140",
+            "address": "Sample address — fictional demo",
+            "footer": "NORTHLINE STUDIO · FICTIONAL DEMO SITE · NOT A REAL BUSINESS",
+            "links": [
+              {
+                "label": "Back to the top",
+                "href": "#services-navigation"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "surface"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "northline-interior",
+      "file": "assets/northline-interior.png",
+      "mediaType": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "id": "sunday-coffee",
+  "name": "Sunday Coffee",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#FAF7F0",
+      "text": "#251812",
+      "accent": "#20593D",
+      "surface": "#F0EADC"
+    },
+    "spacing": "normal",
+    "radius": "soft"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "coffee-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "SUNDAY",
+            "links": [
+              {
+                "label": "Our coffee",
+                "href": "#coffee-features"
+              },
+              {
+                "label": "The space",
+                "href": "#coffee-gallery"
+              },
+              {
+                "label": "Visit us",
+                "href": "#coffee-contact"
+              }
+            ]
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "coffee-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Good coffee.\nSlow mornings.",
+            "body": "A neighborhood coffee bar for everyday rituals.",
+            "primary": {
+              "label": "Come by",
+              "href": "#coffee-contact"
+            },
+            "image": {
+              "assetId": "sunday-coffee-photo",
+              "alt": "A ceramic latte and flaky pastry on a dark wooden café table in warm morning light"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "coffee-features",
+          "type": "features",
+          "content": {
+            "heading": "Made with care. Served with a smile.",
+            "items": [
+              {
+                "title": "Thoughtful coffee",
+                "body": "Well-made espresso and seasonal brews, prepared with attention to every cup."
+              },
+              {
+                "title": "A welcoming space",
+                "body": "A relaxed corner for catching up, reading a few pages, or simply taking your time."
+              },
+              {
+                "title": "Easy to visit",
+                "body": "Drop in for a takeaway or settle in for a slower start to the morning."
+              }
+            ]
+          },
+          "style": {
+            "align": "center",
+            "padding": "normal",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "coffee-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "A little room to slow down",
+            "intro": "A fictional glimpse of the Sunday Coffee mood: warm light, a good cup, and an easy seat.",
+            "items": [
+              {
+                "assetId": "sunday-coffee-photo",
+                "alt": "Cappuccino and pastry set out for a quiet café morning"
+              }
+            ]
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy",
+            "tone": "base"
+          }
+        },
+        {
+          "id": "coffee-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Come by when the day begins",
+            "body": "This is a fictional café demo. Address and opening hours are intentionally not provided.",
+            "email": "hello@example.com",
+            "address": "Sample address — fictional demo",
+            "footer": "SUNDAY · FICTIONAL DEMO",
+            "links": [
+              {
+                "label": "Back to the top",
+                "href": "#coffee-navigation"
+              }
+            ]
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy",
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "sunday-coffee-photo",
+      "file": "assets/sunday-coffee.png",
+      "mediaType": "image/png"
+    }
+  ]
+}
