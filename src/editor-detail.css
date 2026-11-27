@@ -18,7 +18,7 @@
 .section-moves { position: absolute; inset: auto 3px auto auto; opacity: 0; pointer-events: none; background: #fff; border-radius: 6px; }
 .section-row:hover .section-moves, .section-row:focus-within .section-moves { opacity: 1; pointer-events: auto; }
 .section-row:hover .section-select, .section-row:focus-within .section-select { padding-right: 51px; }
-.section-row.drop-target { outline: 2px dashed var(--editor-green); outline-offset: 1px; }
+.section-row.drop-target { outline: 2px dashed var(--editor-action); outline-offset: 1px; }
 .section-row.dragging { opacity: .68; }
 .section-row.dragging .drag-handle { cursor: grabbing; }
 .editor .add-section { border-color: #d1e1d6; background: #e7f0ea; color: #214d37; }
@@ -38,7 +38,7 @@
 .theme-panel .style-option input { width: 27px; height: 25px; }
 .theme-panel .field-grid { margin-top: 12px; gap: 0; }
 .dialog-option { padding: 12px; }
-.dialog-option > svg { flex: 0 0 auto; color: var(--editor-green); }
+.dialog-option > svg { flex: 0 0 auto; color: var(--editor-action); }
 .dialog-option strong, .dialog-option small { display: block; }
 .dialog-option small { margin-top: 2px; color: var(--editor-muted); }
 .block-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,4 +1,14 @@
-# OpenPage release status
+# OpenPage 0.3.0-rc.1
+
+The local editor is at [127.0.0.1:4173](http://127.0.0.1:4173/). Open **Projects & templates** to enter the new workspace from an existing project.
+
+The catalog offers 15 editable sites in five categories, search, saved projects, and desktop/mobile previews. The editor has a layer list, central canvas and section properties. Narrow screens show one panel at a time. The portable project format remains version 1.
+
+The production build and all 46 tests passed, including editable/static ZIP round trips for every template. In the Chromium-based in-app browser I tested category filtering, text search, template preview, creation, saved projects, FAQ insertion and Undo. At 390 px I edited and saved a heading, switched between properties and canvas, and opened the studio template from the catalog. The document fit the viewport width. Firefox and Safari were not exercised. A browser automation log included an unattributed MutationObserver error during the walkthrough. All listed actions completed.
+
+[Gallery screenshot](design/workspace-catalog.jpg) · [Editor screenshot](design/workspace-editor.jpg).
+
+# Previous release 0.2.0-rc.2
 
 On 27 November 2026, OpenPage 0.2.0-rc.2 passed local acceptance in the Chromium-based in-app browser. The editor runs at [127.0.0.1:4173](http://127.0.0.1:4173/) and includes an [introduction](http://127.0.0.1:4173/?view=about). To reproduce that address from the source, run `npm ci`, `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`. The browser associates projects with the address and port where they were created.
 

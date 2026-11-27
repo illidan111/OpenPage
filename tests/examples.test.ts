@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { templates } from '../src/templates.ts'
 import { describe, expect, it } from 'vitest'
 import { exportArchive, importArchive } from '../src/archives.ts'
 import { renderStyles } from '../src/render.ts'
@@ -7,7 +8,7 @@ import { checkBundle, parseProject } from '../src/validate.ts'
 import { readZip } from '../src/zip.ts'
 
 describe('bundled example sites', () => {
-  for (const name of ['coffee', 'portfolio', 'services']) {
+  for (const { id: name } of templates) {
     it('validates and exports ' + name, async () => {
       const root = resolve('examples', name)
       const project = parseProject(await readFile(join(root, 'site.json')))

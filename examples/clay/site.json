@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "clay-demo",
+  "name": "Kiln House",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#f6ebdf",
+      "text": "#39261c",
+      "accent": "#763a2a",
+      "surface": "#e7cdb2"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "clay-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Kiln House",
+            "links": [
+              {
+                "label": "The collection",
+                "href": "#clay-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#clay-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "clay-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Objects for the table.",
+            "body": "Small batches of hand-thrown stoneware, made for pouring, passing and sharing.",
+            "primary": {
+              "label": "The collection",
+              "href": "#clay-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Ivory ceramic jug on a clay plinth"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "clay-details",
+          "type": "features",
+          "content": {
+            "heading": "The collection",
+            "items": [
+              {
+                "title": "Pitchers",
+                "body": "Tall vessels with pulled handles and a satin white glaze."
+              },
+              {
+                "title": "Breakfast cups",
+                "body": "A shallow foot and rounded lip for everyday use."
+              },
+              {
+                "title": "Serving bowls",
+                "body": "Wide forms glazed only on the inside."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "clay-questions",
+          "type": "faq",
+          "content": {
+            "heading": "Good to know",
+            "items": [
+              {
+                "question": "How should I care for stoneware?",
+                "answer": "Hand wash glazed pieces and let them dry before stacking."
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "clay-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Studio enquiries",
+            "body": "Get in touch with Kiln House.",
+            "email": "hello@example.com",
+            "footer": "Kiln House · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

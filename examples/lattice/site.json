@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "lattice-demo",
+  "name": "Lattice Studio",
+  "theme": {
+    "preset": "studio",
+    "colors": {
+      "background": "#eee8fc",
+      "text": "#2e1d44",
+      "accent": "#59332f",
+      "surface": "#ded2ef"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "lattice-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Lattice Studio",
+            "links": [
+              {
+                "label": "Selected projects",
+                "href": "#lattice-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#lattice-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "lattice-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Identity in three dimensions.",
+            "body": "A small branding practice working across identities, objects and spaces.",
+            "primary": {
+              "label": "Selected projects",
+              "href": "#lattice-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Lavender architectural model with steps and columns"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "lattice-details",
+          "type": "features",
+          "content": {
+            "heading": "Selected projects",
+            "items": [
+              {
+                "title": "Soft Structure",
+                "body": "A modular identity built from blocks and shadows."
+              },
+              {
+                "title": "Index System",
+                "body": "A set of printed field guides for an architecture archive."
+              },
+              {
+                "title": "Corner Shop",
+                "body": "Packaging studies for an independent design store."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "lattice-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "Material study",
+            "items": [
+              {
+                "assetId": "cover",
+                "alt": "Lavender architectural model with steps and columns"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "lattice-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Start a brief",
+            "body": "Get in touch with Lattice Studio.",
+            "email": "hello@example.com",
+            "footer": "Lattice Studio · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

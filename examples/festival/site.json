@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "festival-demo",
+  "name": "Design Festival",
+  "theme": {
+    "preset": "studio",
+    "colors": {
+      "background": "#fff3e9",
+      "text": "#21132c",
+      "accent": "#6336b3",
+      "surface": "#f8d2dd"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "festival-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Design Festival",
+            "links": [
+              {
+                "label": "Programme",
+                "href": "#festival-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#festival-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "festival-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Design in motion.",
+            "body": "A weekend of open studios, paper experiments and conversations about making.",
+            "primary": {
+              "label": "Programme",
+              "href": "#festival-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Folded orange, violet and emerald paper"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "festival-details",
+          "type": "features",
+          "content": {
+            "heading": "Programme",
+            "items": [
+              {
+                "title": "Paper lab",
+                "body": "Build a folded sculpture with a local printmaker."
+              },
+              {
+                "title": "Open critique",
+                "body": "Bring one unfinished idea to the afternoon discussion."
+              },
+              {
+                "title": "Night posters",
+                "body": "Watch a new print emerge, layer by layer."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "festival-questions",
+          "type": "faq",
+          "content": {
+            "heading": "Good to know",
+            "items": [
+              {
+                "question": "What should I bring?",
+                "answer": "A sketchbook and one idea you would like to try."
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "festival-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Plan your visit",
+            "body": "Get in touch with Design Festival.",
+            "email": "hello@example.com",
+            "footer": "Design Festival · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

@@ -7,14 +7,14 @@ This guide is for using OpenPage after the app is open in your browser. For a so
 On the launch screen, choose one of three paths:
 
 - **Start blank** opens an empty page.
-- **Choose a template** lets you preview Sunday Coffee, Alex Rivera, or Northline Studio before selecting **Use this template**. Previewing or cancelling does not create or save a project.
+- **All templates** lists 15 sites. Filter by category, or search by name or purpose. Select a card to preview it and choose **Use this template**. Previewing or cancelling does not create or save a project.
 - **Open project** imports a project ZIP or a `site.json` file.
 
-A saved project still opens from this browser. Use the launcher when you want to create or open a different one. The optional editor tip is **Add a section → Edit the content → Download your site**. The compact About page is available at `?view=about`; choose **Open editor** to return.
+A saved project still opens from this browser. Use **Projects & templates** to browse the gallery or choose **Saved projects**. The optional editor tip is **Add a section → Edit the content → Download your site**. The compact About page is available at `?view=about`; choose **Open editor** to return.
 
 ## Edit sections
 
-Select a section in the left list or on the page. Edit text directly on the page or use the right-hand content fields. Replace images and edit alt text in the inspector.
+Select a section in **Layers** or directly on the canvas. On narrow screens, use **Layers**, **Canvas**, and **Properties** to switch panels. Edit text directly on the page or use the right-hand content fields. Replace images and edit alt text in the inspector.
 
 Choose **Add section** to open the visual library. Filter with **All**, **Structure**, **Content**, or **Offers & proof**. Choose where to insert the block: **After [selected section]**, **Start of page**, or **End of page**. New sections are selected after insertion and can be undone.
 

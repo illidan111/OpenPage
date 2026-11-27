@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "id": "margin-demo",
+  "name": "Margin Office",
+  "theme": {
+    "preset": "studio",
+    "colors": {
+      "background": "#e7f7f0",
+      "text": "#103e38",
+      "accent": "#08685a",
+      "surface": "#c6e7d9"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "margin-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Margin Office",
+            "links": [
+              {
+                "label": "Services",
+                "href": "#margin-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#margin-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "margin-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Make room for the right work.",
+            "body": "A practical consulting office for teams sorting through a complex decision.",
+            "primary": {
+              "label": "Services",
+              "href": "#margin-details"
+            }
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy"
+          }
+        },
+        {
+          "id": "margin-details",
+          "type": "features",
+          "content": {
+            "heading": "Services",
+            "items": [
+              {
+                "title": "Decision map",
+                "body": "Identify the choices that actually shape a project."
+              },
+              {
+                "title": "Working session",
+                "body": "Bring the people who own those choices to one table."
+              },
+              {
+                "title": "Action brief",
+                "body": "Leave with a short written plan and named owners."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "margin-options",
+          "type": "pricing",
+          "content": {
+            "heading": "Options",
+            "items": [
+              {
+                "name": "Map",
+                "price": "Focused session",
+                "description": "Clarify one decision.",
+                "features": []
+              },
+              {
+                "name": "Plan",
+                "price": "Working series",
+                "description": "Shape a roadmap with the team.",
+                "features": []
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "margin-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Discuss a project",
+            "body": "Get in touch with Margin Office.",
+            "email": "hello@example.com",
+            "footer": "Margin Office · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

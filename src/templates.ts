@@ -1,21 +1,34 @@
 import { newId, newProject, type Bundle } from './model.ts'
 import { checkBundle, projectFrom } from './validate.ts'
 
-const documents = import.meta.glob('../examples/*/site.json', { eager: true, import: 'default' })
+const documents = import.meta.glob('../examples/*/site.json', { import: 'default' })
 const assets = import.meta.glob<string>('../examples/*/assets/*', { eager: true, query: '?url&no-inline', import: 'default' })
 
 export const templates = [
-  { id: 'blank', name: 'Blank page', description: 'Start with an empty canvas.', preset: 'studio' },
-  { id: 'coffee', name: 'Sunday Coffee', description: 'Warm editorial site for a neighborhood coffee bar.', preset: 'editorial' },
-  { id: 'portfolio', name: 'Alex Rivera', description: 'High-contrast portfolio for an independent developer.', preset: 'signal' },
-  { id: 'services', name: 'Northline Studio', description: 'A polished service business site with pricing and FAQ.', preset: 'studio' },
+  { id: 'coffee', name: 'Sunday Coffee', category: 'Business', description: 'Neighbourhood café' },
+  { id: 'portfolio', name: 'Alex Rivera', category: 'Portfolio', description: 'Developer' },
+  { id: 'services', name: 'Northline Studio', category: 'Studio', description: 'Interior design' },
+  { id: 'festival', name: 'Design Festival', category: 'Events', description: 'Design festival' },
+  { id: 'lattice', name: 'Lattice Studio', category: 'Studio', description: 'Brand design' },
+  { id: 'type', name: 'The Type Magazine', category: 'Editorial', description: 'Magazine' },
+  { id: 'clay', name: 'Kiln House', category: 'Studio', description: 'Ceramics' },
+  { id: 'table', name: 'Tavola', category: 'Business', description: 'Restaurant' },
+  { id: 'stage', name: 'After Hours', category: 'Events', description: 'Live performance' },
+  { id: 'ridge', name: 'Ridge Notes', category: 'Editorial', description: 'Travel journal' },
+  { id: 'wave', name: 'Shortwave', category: 'Business', description: 'Product' },
+  { id: 'mira', name: 'Mira Vale', category: 'Portfolio', description: 'Illustration' },
+  { id: 'margin', name: 'Margin Office', category: 'Business', description: 'Consulting' },
+  { id: 'verse', name: 'Verse Night', category: 'Events', description: 'Reading series' },
+  { id: 'atlas', name: 'Atlas Mono', category: 'Portfolio', description: 'Writing' },
 ] as const
-export type TemplateId = (typeof templates)[number]['id']
+
+export type Template = (typeof templates)[number]
+export type TemplateId = Template['id'] | 'blank'
 const cached = new Map<Exclude<TemplateId, 'blank'>, Promise<Bundle>>()
 
 async function fetchTemplate(id: Exclude<TemplateId, 'blank'>): Promise<Bundle> {
   const root = '../examples/' + id + '/'
-  const project = projectFrom(structuredClone(documents[root + 'site.json']))
+  const project = projectFrom(structuredClone(await documents[root + 'site.json']()))
   const files = new Map<string, Blob>()
   for (const asset of project.assets) {
     const path = assets[root + asset.file]

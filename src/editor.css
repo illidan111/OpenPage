@@ -3,9 +3,9 @@
   --editor-muted: #69716b;
   --editor-border: #dce2de;
   --editor-canvas: #f4f5f7;
-  --editor-green: #28634a;
-  --editor-green-dark: #1d5039;
-  --editor-green-soft: #e7f1eb;
+  --editor-action: #28634a;
+  --editor-action-hover: #1d5039;
+  --editor-selection-wash: #e7f1eb;
   --editor-danger: #b42318;
   position: fixed;
   inset: 0;
@@ -79,7 +79,7 @@
   width: 29px;
   height: 29px;
   place-items: center;
-  border: 5px solid var(--editor-green);
+  border: 5px solid var(--editor-action);
   border-radius: 50%;
   color: transparent;
 }
@@ -104,7 +104,7 @@
 }
 
 .project-heading:hover {
-  color: var(--editor-green-dark);
+  color: var(--editor-action-hover);
 }
 
 .save-state {
@@ -190,8 +190,8 @@
 
 .device-switch button.selected,
 .device-switch button[aria-pressed="true"] {
-  border-color: var(--editor-green);
-  background: var(--editor-green);
+  border-color: var(--editor-action);
+  background: var(--editor-action);
   box-shadow: 0 1px 2px rgb(26 62 43 / 16%);
   color: #fff;
 }
@@ -202,15 +202,15 @@
 
 .editor button.primary,
 .editor .primary {
-  border-color: var(--editor-green);
-  background: var(--editor-green);
+  border-color: var(--editor-action);
+  background: var(--editor-action);
   color: #fff;
 }
 
 .editor button.primary:hover,
 .editor .primary:hover {
-  border-color: var(--editor-green-dark);
-  background: var(--editor-green-dark);
+  border-color: var(--editor-action-hover);
+  background: var(--editor-action-hover);
 }
 
 .editor button.secondary,
@@ -416,9 +416,9 @@
 .section-row.selected,
 .section-row[aria-current="true"] {
   border-color: #a9c7b2;
-  background: var(--editor-green-soft);
+  background: var(--editor-selection-wash);
   color: #214a35;
-  box-shadow: inset 3px 0 0 var(--editor-green);
+  box-shadow: inset 3px 0 0 var(--editor-action);
 }
 
 .section-select {
@@ -761,7 +761,7 @@
   width: 15px;
   height: 15px;
   border: 2px solid #d3ddd6;
-  border-top-color: var(--editor-green);
+  border-top-color: var(--editor-action);
   border-radius: 50%;
   animation: editor-spin 750ms linear infinite;
   content: "";

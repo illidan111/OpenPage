@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "type-demo",
+  "name": "The Type Magazine",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#fff6b4",
+      "text": "#252217",
+      "accent": "#28241c",
+      "surface": "#f2e486"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "type-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "The Type Magazine",
+            "links": [
+              {
+                "label": "Inside the issue",
+                "href": "#type-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#type-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "type-hero",
+          "type": "hero",
+          "content": {
+            "heading": "The shape of a letter.",
+            "body": "Essays and experiments from the space between language and design.",
+            "primary": {
+              "label": "Inside the issue",
+              "href": "#type-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Black sculptural lowercase letter a on yellow"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "type-details",
+          "type": "features",
+          "content": {
+            "heading": "Inside the issue",
+            "items": [
+              {
+                "title": "Counterspace",
+                "body": "An essay on the white spaces inside a printed letter."
+              },
+              {
+                "title": "In the margins",
+                "body": "Notes from a letterpress workshop."
+              },
+              {
+                "title": "One glyph",
+                "body": "Three designers redraw a lowercase a."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "type-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "From the type drawer",
+            "items": [
+              {
+                "assetId": "cover",
+                "alt": "Black sculptural lowercase letter a on yellow"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "type-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Write to the editors",
+            "body": "Get in touch with The Type Magazine.",
+            "email": "hello@example.com",
+            "footer": "The Type Magazine · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

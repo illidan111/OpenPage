@@ -36,7 +36,7 @@ export function VisualPreview({ html, kind = 'section' }: { html: string; kind?:
   const scale = kind === 'section' && bodyHeight ? Math.min(width / viewport, height / bodyHeight) : width / viewport
   const left = Math.max(0, (width - viewport * scale) / 2)
   return <div ref={container} className={'visual-preview ' + kind + '-miniature'} aria-hidden="true">
-    <iframe title="Decorative site sample" tabIndex={-1} sandbox="allow-same-origin" srcDoc={html}
+    <iframe title="Decorative site sample" scrolling="no" tabIndex={-1} sandbox="allow-same-origin" srcDoc={html}
       style={{ width: viewport, height: kind === 'template' ? 640 : Math.max(500, bodyHeight), left, transform: 'scale(' + scale + ')' }}
       onLoad={(event) => setBodyHeight(event.currentTarget.contentDocument?.body?.scrollHeight ?? 0)} />
   </div>

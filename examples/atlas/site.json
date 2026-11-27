@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "atlas-demo",
+  "name": "Atlas Mono",
+  "theme": {
+    "preset": "signal",
+    "colors": {
+      "background": "#e4ee79",
+      "text": "#191c12",
+      "accent": "#292d1c",
+      "surface": "#cfdb66"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "atlas-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Atlas Mono",
+            "links": [
+              {
+                "label": "Writing index",
+                "href": "#atlas-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#atlas-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "atlas-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Words at work.",
+            "body": "Selected essays, interviews and field reporting by an independent writer.",
+            "primary": {
+              "label": "Writing index",
+              "href": "#atlas-details"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "airy"
+          }
+        },
+        {
+          "id": "atlas-details",
+          "type": "features",
+          "content": {
+            "heading": "Writing index",
+            "items": [
+              {
+                "title": "The last repair shop",
+                "body": "A reported essay about the tools a town keeps."
+              },
+              {
+                "title": "A long conversation",
+                "body": "An interview in three walks around the same block."
+              },
+              {
+                "title": "Field recordings",
+                "body": "Short notes gathered on the night train."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "atlas-questions",
+          "type": "faq",
+          "content": {
+            "heading": "Good to know",
+            "items": [
+              {
+                "question": "What kinds of assignments fit?",
+                "answer": "Essays, interviews and long-form editorial collaborations."
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "atlas-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Pitch an assignment",
+            "body": "Get in touch with Atlas Mono.",
+            "email": "hello@example.com",
+            "footer": "Atlas Mono · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

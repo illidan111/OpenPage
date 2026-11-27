@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "mira-demo",
+  "name": "Mira Vale",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#ecebdf",
+      "text": "#292d18",
+      "accent": "#474e27",
+      "surface": "#d9dbc1"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "mira-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Mira Vale",
+            "links": [
+              {
+                "label": "Selected series",
+                "href": "#mira-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#mira-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "mira-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Drawn from life.",
+            "body": "A selection of sketchbook portraits, observed landscapes and graphite studies.",
+            "primary": {
+              "label": "Selected series",
+              "href": "#mira-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Open sketchbook with charcoal portraits and mountains"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "mira-details",
+          "type": "features",
+          "content": {
+            "heading": "Selected series",
+            "items": [
+              {
+                "title": "Faces in graphite",
+                "body": "Portrait studies drawn from a single sitting."
+              },
+              {
+                "title": "High country",
+                "body": "An investigation of light along a ridgeline."
+              },
+              {
+                "title": "Studio fragments",
+                "body": "Everyday tools rendered in a few spare lines."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "mira-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "Sketchbook spread",
+            "items": [
+              {
+                "assetId": "cover",
+                "alt": "Open sketchbook with charcoal portraits and mountains"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "mira-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Commission enquiries",
+            "body": "Get in touch with Mira Vale.",
+            "email": "hello@example.com",
+            "footer": "Mira Vale · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

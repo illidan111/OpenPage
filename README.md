@@ -2,9 +2,9 @@
 
 OpenPage is a free, open-source visual builder for small websites. Edit supported sections, work with your own AI agent, and download the complete project.
 
-OpenPage **0.2.0-rc.2** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
+OpenPage **0.3.0-rc.1** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
 
-![OpenPage editor with the Sunday Coffee example](docs/design/editor-first-run.jpg)
+![OpenPage editor with the Sunday Coffee example](docs/design/workspace-editor.jpg)
 
 ## Run locally
 
@@ -21,17 +21,13 @@ Open the local URL printed by Vite. Build and inspect a production preview with 
 
 The documented project format supports eight section types—navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer—and three design presets: editorial, signal, and studio. It does not support arbitrary HTML, React, CSS, or JavaScript editing.
 
-The three included starter sites are fictional demos:
-
-- [Sunday Coffee](examples/coffee/site.json) — warm editorial café site.
-- [Alex Rivera](examples/portfolio/site.json) — signal-style developer portfolio.
-- [Northline Studio](examples/services/site.json) — studio and interiors service site.
+The workspace contains **15 editable templates** across Portfolio, Studio, Business, Editorial and Events. Open a card to preview the actual site on desktop or mobile. Choose **Use this template** to make a new project.
 
 Photos and their provenance are listed in [docs/ASSETS.md](docs/ASSETS.md).
 
 ## First run
 
-On a clean visit, choose **Start blank**, **Choose a template**, or **Open project**. A template can be previewed before you create a project. Existing projects continue to open from this browser. The About page is available at `?view=about` and the **Open editor** button returns to the builder.
+On a clean visit, browse the template gallery, choose **Start blank**, or import a backup with **Open project**. A template can be previewed before you create a project. Existing projects continue to open from this browser. The About page is available at `?view=about` and the **Open editor** button returns to the builder.
 
 Select a section to edit its text and settings. **Add section** opens a visual library; choose a category and a placement such as after the selected section, at the start, or at the end of the page. Theme presets preserve custom colors, font, spacing, and radius. **Reset custom theme settings** removes global overrides while keeping section styles and content; the change can be undone.
 

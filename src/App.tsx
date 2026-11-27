@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
   Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store, ShieldAlert,
-  Undo2, Upload, X, HelpCircle, Quote, Tag,
+  Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
 } from 'lucide-react'
 import { importArchive, designMarkdown, exportArchive } from './archives.ts'
 import { AboutPage } from './AboutPage.tsx'
@@ -25,6 +25,7 @@ import { checkAsset, identifyImage } from './validate.ts'
 import './editor.css'
 import './editor-detail.css'
 import './first-run.css'
+import './workspace.css'
 
 const blockIcons = { nav: PanelTop, hero: ImageIcon, features: Sparkles, gallery: ImageIcon, pricing: Tag, testimonials: Quote, faq: HelpCircle, contact: MapPin }
 const coffeeIcons = { features: Coffee, gallery: Store }
@@ -119,6 +120,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   const [selectedId, setSelectedId] = useState<string>()
   const [selectionRequest, setSelectionRequest] = useState<{ id: string }>()
   const [panel, setPanel] = useState<'sections' | 'theme'>('sections')
+  const [pane, setPane] = useState<'layers' | 'canvas' | 'properties'>('canvas')
   const [mobile, setMobile] = useState(false)
   const [preview, setPreview] = useState(false)
   const [dialog, setDialog] = useState<Dialog>()
@@ -214,6 +216,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   }
 
   function resetView() {
+    setPane('canvas')
     setPageId(undefined)
     setSelectedId(undefined)
     setSelectionRequest(undefined)
@@ -241,6 +244,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
     const accepted = workspace.edit((project) => updatePage(project, page.id, (current) => insertSection(current, section, destination)))
     if (accepted) {
       revealSection(section.id)
+      setPane('canvas')
       setDialog(undefined)
       workspace.setNotice({ kind: 'info', text: sectionInfo[type].label + (duplicate ? ' duplicated.' : ' added.') })
     }
@@ -395,12 +399,13 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   const label = draftStatus === 'editing' ? 'Editing…' : draftStatus === 'invalid' ? 'Invalid text' : readOnly ? 'Read-only'
     : status === 'saved' ? 'Saved' : status === 'error' ? 'Save failed' : 'Saving…'
   const labelState = draftStatus === 'editing' ? 'saving' : draftStatus === 'invalid' ? 'error' : status
-  const visibleProject = projects.some((entry) => entry.id === project.id)
   const assetUrl = (id: string) => urls.get(id)
 
   return <TextDraftContext value={drafts}><div className={'editor' + (preview || readOnlyView ? ' preview-mode' : '') + (readOnly ? ' tab-locked' : '')}>
     <header className="topbar">
-      <span className="brand"><span className="brand-mark" aria-hidden="true" />OpenPage</span>
+      <button className="brand workspace-home" aria-label="Open workspace" title="Templates and saved projects" disabled={readOnly || Boolean(busy)}
+        onClick={() => { if (settleDraft()) setDialog('new') }}><span className="brand-mark" aria-hidden="true" /><span>OpenPage</span></button>
+      <span className="file-divider" aria-hidden="true">/</span>
       <button className="project-heading" title="Rename project" disabled={Boolean(busy) || readOnly} onClick={() => {
         if (settleDraft()) { setRename(project.name); setDialog('rename') }
       }}>
@@ -429,27 +434,20 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         <button className="primary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('reopen') }}>Edit in this tab</button>
       </div>
     </div>}
-    <main className="workspace" inert={Boolean(busy)}>
+    {!preview && !readOnlyView && <nav className="pane-switch" aria-label="Editor panels">
+      {([{ id: 'layers', label: 'Layers', Icon: Layers }, { id: 'canvas', label: 'Canvas', Icon: Monitor }, { id: 'properties', label: 'Properties', Icon: SlidersHorizontal }] as const)
+        .map(({ id, label, Icon }) => <button key={id} aria-pressed={pane === id} onClick={() => { if (settleDraft()) setPane(id) }}><Icon size={15} />{label}</button>)}
+    </nav>}
+    <main className="workspace" data-pane={pane} inert={Boolean(busy)}>
       {!preview && !readOnlyView && <aside className="sidebar" aria-label="Project and sections" inert={readOnly}>
         <div className="panel-scroll">
-          <div className="project-controls">
-            <label className="field"><span>Project</span>
-              <select value={project.id} disabled={Boolean(busy)} onChange={(event) => {
-                const id = event.target.value
-                openLocal(id)
-              }}>
-                {!visibleProject && <option value={project.id}>{project.name}</option>}
-                {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.id === project.id ? project.name : entry.name}</option>)}
-              </select>
-            </label>
-            <button className="primary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('new') }}>New</button>
-          </div>
           <div className="tabs" aria-label="Project panel">
-            <button className={panel === 'sections' ? 'selected' : ''} aria-pressed={panel === 'sections'} onClick={() => setPanel('sections')}>Sections</button>
+            <button className={panel === 'sections' ? 'selected' : ''} aria-pressed={panel === 'sections'} onClick={() => setPanel('sections')}>Layers</button>
             <button className={panel === 'theme' ? 'selected' : ''} aria-pressed={panel === 'theme'} onClick={() => setPanel('theme')}>Theme</button>
           </div>
           {panel === 'theme' ? <ThemePanel theme={project.theme} onTheme={(theme) => { if (settleDraft()) workspace.edit((project) => ({ ...project, theme })) }} /> :
             <div className="section-list" aria-label="Sections">
+              <div className="layer-page"><File size={15}/>{page.title}</div>
               {page.sections.length === 0 && <p className="muted">No sections yet. Add one to start building.</p>}
               {page.sections.map((section, index) => {
                 const Icon = section.id.startsWith('coffee-') ? coffeeIcons[section.type as keyof typeof coffeeIcons] ?? blockIcons[section.type] : blockIcons[section.type]
@@ -469,7 +467,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
                         reorder(section.id, index + (event.key === 'ArrowUp' ? -1 : 1))
                       }
                     }}><GripVertical size={15} /></button>
-                  <button className="section-select" aria-pressed={selected?.id === section.id} onClick={() => revealSection(section.id)} title={title}><Icon size={17} /><span>{title}</span></button>
+                  <button className="section-select" aria-pressed={selected?.id === section.id} onClick={() => { revealSection(section.id); setPane('canvas') }} title={title}><Icon size={17} /><span>{title}</span></button>
                   <div className="section-moves">
                     <button title="Move up" aria-label={'Move ' + title + ' up'} disabled={index === 0 || Boolean(busy)} onClick={() => reorder(section.id, index - 1)}><ArrowUp size={13} /></button>
                     <button title="Move down" aria-label={'Move ' + title + ' down'} disabled={index === page.sections.length - 1 || Boolean(busy)} onClick={() => reorder(section.id, index + 1)}><ArrowDown size={13} /></button>
@@ -487,8 +485,8 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
             }}><X size={13} /></button>
           </div>}
           <button className="secondary add-section" disabled={!canAdd || Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('library') }}><Plus size={17} />Add section</button>
-          <button className="secondary" disabled={Boolean(busy)} onClick={pickImport}><Upload size={15} />Import project</button>
-          <button className="secondary" disabled={Boolean(busy)} onClick={openAgent}><Sparkles size={15} />Edit with your AI</button>
+          <button className="quiet-action" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('new') }}><Layers size={15} />Projects &amp; templates</button>
+          <button className="quiet-action" disabled={Boolean(busy)} onClick={openAgent}><Sparkles size={15} />Edit with your AI</button>
         </div>
       </aside>}
       <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
@@ -518,7 +516,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         : status === 'error' ? <button className="secondary retry-save" onClick={() => void run('Saving…', workspace.flush)}>Retry save</button> : label}</span>
     </footer>
     {picker}{alert}
-    {dialog === 'new' && !readOnly && <Modal title="Create a project" className="launcher-dialog" onClose={() => setDialog(undefined)}>{launcher}</Modal>}
+    {dialog === 'new' && !readOnly && <Modal title="Workspace" className="launcher-dialog" onClose={() => setDialog(undefined)}>{launcher}</Modal>}
     {dialog === 'library' && !readOnly && <SectionLibrary theme={project.theme}
       selected={selected && { id: selected.id, label: sectionLabel(selected) }} empty={!page.sections.length}
       onClose={() => setDialog(undefined)} onAdd={add} />}

@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "ridge-demo",
+  "name": "Ridge Notes",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#e9f1e8",
+      "text": "#162e27",
+      "accent": "#254f41",
+      "surface": "#d3e2d7"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "ridge-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Ridge Notes",
+            "links": [
+              {
+                "label": "Field notes",
+                "href": "#ridge-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#ridge-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "ridge-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Letters from the ridge.",
+            "body": "A walking journal of mountain lakes, small shelters and unhurried routes.",
+            "primary": {
+              "label": "Field notes",
+              "href": "#ridge-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Alpine lake framed by pines and peaks"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "ridge-details",
+          "type": "features",
+          "content": {
+            "heading": "Field notes",
+            "items": [
+              {
+                "title": "Lake overlook",
+                "body": "Sketches from the last turn above the water."
+              },
+              {
+                "title": "The quiet hut",
+                "body": "A notebook of simple meals and evening light."
+              },
+              {
+                "title": "First light",
+                "body": "A short photo essay from a sunrise walk."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "ridge-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "Along the trail",
+            "items": [
+              {
+                "assetId": "cover",
+                "alt": "Alpine lake framed by pines and peaks"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "ridge-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Send a field note",
+            "body": "Get in touch with Ridge Notes.",
+            "email": "hello@example.com",
+            "footer": "Ridge Notes · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

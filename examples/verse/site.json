@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "verse-demo",
+  "name": "Verse Night",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#401c36",
+      "text": "#ffe6ef",
+      "accent": "#f9b9d2",
+      "surface": "#562641"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "verse-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Verse Night",
+            "links": [
+              {
+                "label": "The programme",
+                "href": "#verse-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#verse-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "verse-hero",
+          "type": "hero",
+          "content": {
+            "heading": "An evening in verse.",
+            "body": "A reading series for poems, translations and work still finding its form.",
+            "primary": {
+              "label": "The programme",
+              "href": "#verse-details"
+            }
+          },
+          "style": {
+            "align": "center",
+            "padding": "airy"
+          }
+        },
+        {
+          "id": "verse-details",
+          "type": "features",
+          "content": {
+            "heading": "The programme",
+            "items": [
+              {
+                "title": "First readings",
+                "body": "Open the evening with new voices."
+              },
+              {
+                "title": "Translation table",
+                "body": "Read a poem in two languages."
+              },
+              {
+                "title": "Open page",
+                "body": "Share a short piece from your own notebook."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "verse-questions",
+          "type": "faq",
+          "content": {
+            "heading": "Good to know",
+            "items": [
+              {
+                "question": "Can I read an unfinished poem?",
+                "answer": "Yes. The open page slot is designed for work in progress."
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "verse-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Reader enquiries",
+            "body": "Get in touch with Verse Night.",
+            "email": "hello@example.com",
+            "footer": "Verse Night · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

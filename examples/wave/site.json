@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "wave-demo",
+  "name": "Shortwave",
+  "theme": {
+    "preset": "studio",
+    "colors": {
+      "background": "#dce9ff",
+      "text": "#12233d",
+      "accent": "#15468d",
+      "surface": "#c4d7fb"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "wave-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Shortwave",
+            "links": [
+              {
+                "label": "Design notes",
+                "href": "#wave-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#wave-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "wave-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Sound you can hold.",
+            "body": "A portable radio concept with a tactile dial and a little room for nostalgia.",
+            "primary": {
+              "label": "Design notes",
+              "href": "#wave-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Pale blue portable radio on blue plinth"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "wave-details",
+          "type": "features",
+          "content": {
+            "heading": "Design notes",
+            "items": [
+              {
+                "title": "Tuning wheel",
+                "body": "A broad dial gives the hand a clear point of contact."
+              },
+              {
+                "title": "Carry handle",
+                "body": "A folded steel arc follows the top of the case."
+              },
+              {
+                "title": "Speaker grille",
+                "body": "A repeated circular pattern softens the front face."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "wave-gallery",
+          "type": "gallery",
+          "content": {
+            "heading": "Object study",
+            "items": [
+              {
+                "assetId": "cover",
+                "alt": "Pale blue portable radio on blue plinth"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "wave-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Product enquiries",
+            "body": "Get in touch with Shortwave.",
+            "email": "hello@example.com",
+            "footer": "Shortwave · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

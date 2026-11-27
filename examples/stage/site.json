@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "stage-demo",
+  "name": "After Hours",
+  "theme": {
+    "preset": "signal",
+    "colors": {
+      "background": "#2f1323",
+      "text": "#ffe2de",
+      "accent": "#ffa8b0",
+      "surface": "#501c36"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "stage-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "After Hours",
+            "links": [
+              {
+                "label": "Running order",
+                "href": "#stage-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#stage-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "stage-hero",
+          "type": "hero",
+          "content": {
+            "heading": "After Hours.",
+            "body": "An intimate programme of sound, movement and late-night performance.",
+            "primary": {
+              "label": "Running order",
+              "href": "#stage-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Coral stage lighting and plum curtains"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "stage-details",
+          "type": "features",
+          "content": {
+            "heading": "Running order",
+            "items": [
+              {
+                "title": "Doors",
+                "body": "An ambient set welcomes visitors into the room."
+              },
+              {
+                "title": "Main stage",
+                "body": "Two performers trade short improvised sets."
+              },
+              {
+                "title": "Closing piece",
+                "body": "A final collaboration brings the evening together."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "stage-questions",
+          "type": "faq",
+          "content": {
+            "heading": "Good to know",
+            "items": [
+              {
+                "question": "Where are the set times?",
+                "answer": "Add the confirmed doors and performance times to the running order."
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "stage-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Venue details",
+            "body": "Get in touch with After Hours.",
+            "email": "hello@example.com",
+            "footer": "After Hours · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

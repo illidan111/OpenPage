@@ -1,5 +1,5 @@
 import { Download, Laptop, Sparkles } from 'lucide-react'
-import editorScreenshot from '../docs/design/editor-first-run.jpg'
+import editorScreenshot from '../docs/design/workspace-editor.jpg'
 import './about.css'
 
 type AboutPageProps = {
@@ -39,7 +39,7 @@ export function AboutPage({ onOpenEditor }: AboutPageProps) {
 
       <section className="about-hero" aria-labelledby="about-heading">
         <div className="about-copy">
-          <h1 id="about-heading">Build a site.<br />Keep it yours.</h1>
+          <h1 id="about-heading">A workspace for<br />your website.</h1>
           <p>A free, open-source visual builder for small websites. Edit sections, work with your own AI agent, and download the complete project.</p>
           <button className="about-open-button about-open-button-large" type="button" onClick={onOpenEditor}>
             Open editor
@@ -65,7 +65,7 @@ export function AboutPage({ onOpenEditor }: AboutPageProps) {
       </section>
 
       <footer className="about-footer">
-        <strong>No account. No API key. Your files stay yours.</strong>
+        <span>OpenPage</span>
         <span>OpenPage · MIT licensed</span>
       </footer>
     </main>

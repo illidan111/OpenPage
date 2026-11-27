@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "id": "table-demo",
+  "name": "Tavola",
+  "theme": {
+    "preset": "editorial",
+    "colors": {
+      "background": "#fff1df",
+      "text": "#321909",
+      "accent": "#982d1b",
+      "surface": "#f1d5b3"
+    },
+    "radius": "square",
+    "spacing": "normal"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "index",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "table-navigation",
+          "type": "nav",
+          "content": {
+            "brand": "Tavola",
+            "links": [
+              {
+                "label": "Sample menu",
+                "href": "#table-details"
+              },
+              {
+                "label": "Contact",
+                "href": "#table-contact"
+              }
+            ]
+          },
+          "style": {
+            "padding": "compact"
+          }
+        },
+        {
+          "id": "table-hero",
+          "type": "hero",
+          "content": {
+            "heading": "Pasta on the table.",
+            "body": "A small kitchen built around hand-cut pasta, ripe tomatoes and long lunches.",
+            "primary": {
+              "label": "Sample menu",
+              "href": "#table-details"
+            },
+            "image": {
+              "assetId": "cover",
+              "alt": "Tomato pasta and basil on a cobalt tiled table"
+            }
+          },
+          "style": {
+            "align": "left",
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "table-details",
+          "type": "features",
+          "content": {
+            "heading": "Sample menu",
+            "items": [
+              {
+                "title": "Tagliatelle",
+                "body": "Wide ribbons with slow tomato sauce and basil."
+              },
+              {
+                "title": "Bitter leaves",
+                "body": "Radicchio, citrus and a little pecorino."
+              },
+              {
+                "title": "Olive oil cake",
+                "body": "A soft slice with seasonal fruit."
+              }
+            ]
+          },
+          "style": {
+            "tone": "surface"
+          }
+        },
+        {
+          "id": "table-options",
+          "type": "pricing",
+          "content": {
+            "heading": "Options",
+            "items": [
+              {
+                "name": "Lunch menu",
+                "price": "Two courses",
+                "description": "Pasta and a seasonal side.",
+                "features": []
+              },
+              {
+                "name": "Supper menu",
+                "price": "Three courses",
+                "description": "A changing selection from the kitchen.",
+                "features": []
+              }
+            ]
+          },
+          "style": {
+            "padding": "normal"
+          }
+        },
+        {
+          "id": "table-contact",
+          "type": "contact",
+          "content": {
+            "heading": "Table enquiries",
+            "body": "Get in touch with Tavola.",
+            "email": "hello@example.com",
+            "footer": "Tavola · Fictional template"
+          },
+          "style": {
+            "tone": "accent"
+          }
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "cover",
+      "file": "assets/cover.jpg",
+      "mediaType": "image/jpeg"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 OpenPage is a local-first, versioned section editor. These limitations apply to the v1 scope; they are not promises that future support is planned.
 
-- The editor is designed for desktop use. The websites it renders are responsive, but the editor itself is not a mobile authoring interface.
+- The editor shows three panels on a wide screen. Narrow screens use a Layers, Canvas and Properties switcher. Basic editing was checked at a 390 px browser viewport. Physical phone and tablet input still need device testing.
 - The supported project format is `site.json` version 1 with a bounded model of up to eight pages and 60 sections per page. Pages imported through `site.json` can be edited, but there is no UI for creating or deleting pages.
 - The editor supports eight block types and three presets. It does not edit arbitrary HTML, React, CSS, JavaScript, or unknown schema fields. SVG assets are not supported; image imports are raster formats only.
 - Images and project backups are stored locally in the browser or in user-managed ZIP files. There is no account, cloud synchronization, collaboration, hosted site, or built-in AI. Browser storage availability and quota vary. Atomic ownership/revision checks protect against stale writes from another tab; changes are not merged. When you reopen a saved project, OpenPage can restore editing access if it can verify that the previous tab has closed. Older reservations and browsers without Web Locks may still require **Edit in this tab → Reopen latest**. Back up any changes in the current tab before reopening.
