@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, File, Folder, FolderOpen, Grid2X2, Layers, Plus, Search, Shapes, UserRound, X } from 'lucide-react'
 import { previewTemplate, templates, type Template, type TemplateId } from './templates.ts'
+import festivalCover from '../examples/festival/assets/cover.jpg'
+import ridgeCover from '../examples/ridge/assets/cover.jpg'
 import { TemplatePreview } from './TemplatePreview.tsx'
 import type { Bundle } from './model.ts'
 import { renderPage } from './render.ts'
@@ -10,8 +12,8 @@ import { usePreviewAssets, VisualPreview } from './VisualPreview.tsx'
 const categories = { Portfolio: UserRound, Studio: Shapes, Business: BriefcaseBusiness, Editorial: BookOpen, Events: CalendarDays }
 type Category = keyof typeof categories
 
-function TemplateCard({ template, busy, onPreview }: {
-  template: Template; busy: boolean; onPreview: (template: Template, bundle: Bundle) => void
+function TemplateCard({ template, busy, cover, onPreview }: {
+  template: Template; busy: boolean; cover?: string; onPreview: (template: Template, bundle: Bundle) => void
 }) {
   const card = useRef<HTMLElement>(null)
   const [visible, setVisible] = useState(false)
@@ -47,11 +49,13 @@ function TemplateCard({ template, busy, onPreview }: {
   const html = useMemo(() => bundle ? renderPage(bundle.project, bundle.project.pages[0], {
     mode: 'preview', assetUrl: (id) => urls.get(id),
   }) : '', [bundle, urls])
-  return <article className="catalog-card" ref={card}>
-    <div className="catalog-mat" data-template={template.id}>
+  return <article className={cover ? 'catalog-card cover-card cover-' + template.id : 'catalog-card'} ref={card}>
+    {cover ? <><div className="cover-copy"><small>{template.category}</small><h3>{template.name}</h3>
+      <span className="cover-cta">{failed ? 'Retry preview' : 'View template'} <ArrowUpRight size={15}/></span></div>
+      <img className="cover-art" src={cover} alt=""/></> : <><div className="catalog-mat" data-template={template.id}>
       {html ? <VisualPreview html={html} kind="template" /> : <span>{!failed && 'Loading preview…'}<span role="status">{failed && 'Preview unavailable'}</span></span>}
     </div>
-    <h3>{template.name}</h3><p>{template.category} · {template.description}</p>
+    <h3>{template.name}</h3><p>{template.category} · {template.description}</p></>}
     <button type="button" className="catalog-hit" disabled={busy} onFocus={() => setVisible(true)}
       aria-label={(failed ? 'Retry ' : 'Preview ') + template.name} onClick={() => {
         if (bundle) { onPreview(template, bundle); return }
@@ -73,6 +77,9 @@ export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen }: {
   const [preview, setPreview] = useState<{ template: Template; bundle: Bundle }>()
   const term = query.toLowerCase().trim()
   const filtered = templates.filter(t => (!category || t.category === category) && [t.name,t.category,t.description].join(' ').toLowerCase().includes(term))
+  const featured = !category && !term && !saved
+  const covers = new Map<string, string>([['festival', festivalCover], ['ridge', ridgeCover]])
+  const cards = featured ? filtered.filter(template => !covers.has(template.id)) : filtered
   const matches = projects.filter(p => p.name.toLowerCase().includes(term))
   function browse(next?: Category) { setSaved(false); setCategory(next); setQuery('') }
   return <div className="catalog">
@@ -102,8 +109,12 @@ export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen }: {
         {matches.length ? <div className="saved-files">{matches.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} disabled={busy}>
           <File size={18}/><strong>{p.name}</strong><span>{new Date(p.updated).toLocaleDateString()}</span><ChevronRight size={15}/></button>)}</div>
         : <p className="catalog-empty">{projects.length ? 'No matching projects.' : 'Your saved projects will appear here.'}</p>}</> :
-        filtered.length ? <div className="catalog-grid">{filtered.map(template=><TemplateCard key={template.id} template={template} busy={busy}
-          onPreview={(template,bundle)=>setPreview({template,bundle})}/>)}</div> :
+        filtered.length ? <>
+          {featured && <div className="catalog-covers">{templates.filter(template => covers.has(template.id)).map(template =>
+            <TemplateCard key={template.id} template={template} busy={busy} cover={covers.get(template.id)}
+              onPreview={(template,bundle)=>setPreview({template,bundle})}/>)}</div>}
+          <div className="catalog-grid">{cards.map(template=><TemplateCard key={template.id} template={template} busy={busy}
+            onPreview={(template,bundle)=>setPreview({template,bundle})}/>)}</div></> :
         <div className="catalog-empty"><Layers size={22}/><h3>No matching templates</h3><button className="secondary" onClick={()=>browse()}>Show all templates</button></div>}
     </section>
     {preview && <TemplatePreview {...preview} busy={busy} onClose={()=>setPreview(undefined)} onUse={()=>onStart(preview.template.id)}/>}

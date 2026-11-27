@@ -1,4 +1,18 @@
-# OpenPage 0.3.0-rc.1
+# OpenPage 0.4.0-rc.1
+
+[Open the local editor](http://127.0.0.1:4173/). The catalog has two illustrated entry points for Design Festival and Ridge Notes. Each opens its live template preview. The remaining thirteen templates are available in the same gallery.
+
+The editor supports a hand tool, zoom, fit to width and true desktop and phone artboard widths. Layer visibility, names, direction and item spacing are optional properties in the version 1 document. Existing files use their previous defaults. Older editor builds can reject files saved with new fields. Static exports contain the visible page markup and the editable source document, including its hidden content.
+
+The layer model draws on OpenFig's account of named nodes and stable identifiers. Canvas navigation, layer visibility, auto layout and style transfer follow OpenPencil interaction patterns. All implementations here use OpenPage's section model. [OpenFig format research](https://github.com/OpenFig-org/openfig-core/blob/main/docs/research.md) · [OpenPencil](https://github.com/open-pencil/open-pencil) · [OpenPencil feature matrix](https://openpencil.dev/reference/figma-compatibility).
+
+The production build and all 49 Vitest tests passed. The CLI validated the Design Festival project. Tests cover all 15 template round trips, visible and hidden markup, asset retention, zero gap, layer-name escaping and compatible style transfer.
+
+In the Chromium in-app browser at 1280 × 720 I opened a featured template, renamed and hid the hero, undid the change, zoomed, dragged on both axes and duplicated a layer with the keyboard. A reload restored its name, direction and 24 px gap. Copying those settings to the features section preserved its text. I also exercised static ZIP download. At 390 × 844 I checked canvas fit, properties and preview. Firefox and Safari were not exercised for this release.
+
+[Template catalog](design/workspace-catalog.jpg) · [Design Festival editor](design/workspace-editor.jpg).
+
+# Previous release 0.3.0-rc.1
 
 The local editor is at [127.0.0.1:4173](http://127.0.0.1:4173/). Open **Projects & templates** to enter the new workspace from an existing project.
 

@@ -152,6 +152,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "flow": { "enum": ["row", "column"] },
+        "gap": { "enum": [0, 4, 8, 12, 16, 24, 32, 48, 64] },
         "align": {
           "type": "string",
           "enum": [
@@ -253,6 +255,8 @@
             "content": {
               "$ref": "#/$defs/nav"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -276,6 +280,8 @@
             "content": {
               "$ref": "#/$defs/hero"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -299,6 +305,8 @@
             "content": {
               "$ref": "#/$defs/features"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -322,6 +330,8 @@
             "content": {
               "$ref": "#/$defs/gallery"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -345,6 +355,8 @@
             "content": {
               "$ref": "#/$defs/pricing"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -368,6 +380,8 @@
             "content": {
               "$ref": "#/$defs/testimonials"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -391,6 +405,8 @@
             "content": {
               "$ref": "#/$defs/faq"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }
@@ -414,6 +430,8 @@
             "content": {
               "$ref": "#/$defs/contact"
             },
+            "layerName": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "hidden": { "type": "boolean" },
             "style": {
               "$ref": "#/$defs/style"
             }

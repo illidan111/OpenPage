@@ -23,7 +23,7 @@ IDs match `^[a-z][a-z0-9-]{0,63}$`. Page IDs, section IDs and asset IDs must be 
 
 A page contains `id`, `slug`, `title`, and `sections`. Its nonempty title is at most 160 characters. The slug follows the ID pattern and becomes `<slug>.html`; the first page exports to `index.html`. A page supports up to 60 sections. Empty pages are valid.
 
-A section contains `id`, `type`, `content`, and optional `style`. Its content shape depends on its type. The editor, preview and exporter use this same document.
+A section contains `id`, `type`, `content`, and optional `style`. Optional `layerName` (1–80 characters) labels the section in the editor. Optional `hidden: true` omits it from the canvas, preview and generated HTML. Its content and assets remain in the editable document. Links to a hidden anchor have no visible destination. Its content shape depends on its type. The editor, preview and exporter use this same document.
 
 ## Theme and style
 
@@ -36,7 +36,7 @@ Required `theme.preset`: `studio`, `editorial` or `signal`. A preset defines a c
 | `spacing` | `compact`, `normal`, `airy`. |
 | `radius` | `square`, `soft`, `round`. |
 
-Optional section `style`: `align` is `left`, `center` or `right`; `padding` is `compact`, `normal` or `airy`; `tone` is `base`, `surface` or `accent`. These are finite renderer choices, not arbitrary CSS. Responsive layouts are supplied by the supported block model and shared stylesheet; there is no free-form breakpoint editor.
+Optional section `style`: `align` is `left`, `center` or `right`; `padding` is `compact`, `normal` or `airy`; `tone` is `base`, `surface` or `accent`. For a hero with an image and for features, gallery, pricing or testimonials, `flow` accepts `row` or `column`. A row reflows on narrow screens. Optional `gap` sets the space between items in pixels (0, 4, 8, 12, 16, 24, 32, 48 or 64). Omitted values use the responsive theme defaults. Responsive layouts are supplied by the supported block model and shared stylesheet; there is no free-form breakpoint editor.
 
 ## Shared values
 

@@ -49,7 +49,7 @@ export function AboutPage({ onOpenEditor }: AboutPageProps) {
           <img
             className="about-screenshot"
             src={editorScreenshot}
-            alt="OpenPage editor showing the Sunday Coffee project"
+            alt="OpenPage editor showing the Design Festival project and section layout controls"
           />
         </figure>
       </section>

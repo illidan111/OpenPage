@@ -19,7 +19,12 @@ export type Theme = {
   radius?: (typeof radii)[number]
 }
 
+export const layoutGaps = [0, 4, 8, 12, 16, 24, 32, 48, 64] as const
+export const flows = ['row', 'column'] as const
+
 export type SectionStyle = {
+  flow?: (typeof flows)[number]
+  gap?: (typeof layoutGaps)[number]
   align?: (typeof alignments)[number]
   padding?: (typeof spacings)[number]
   tone?: (typeof tones)[number]
@@ -43,8 +48,27 @@ export type SectionContent = {
 
 export type SectionType = keyof SectionContent
 export type Section = {
-  [Type in SectionType]: { id: string; type: Type; content: SectionContent[Type]; style?: SectionStyle }
+  [Type in SectionType]: { id: string; layerName?: string; hidden?: boolean; type: Type; content: SectionContent[Type]; style?: SectionStyle }
 }[SectionType]
+
+export function hasAutoLayout(section: Section): boolean {
+  return section.type === 'hero' ? Boolean(section.content.image) : ['features', 'gallery', 'pricing', 'testimonials'].includes(section.type)
+}
+
+export function copySectionStyle(section: Section) {
+  return { style: { ...section.style }, hasLayout: hasAutoLayout(section) }
+}
+
+export function pasteSectionStyle(section: Section, sample: ReturnType<typeof copySectionStyle>): Section {
+  const { flow, gap, ...style } = sample.style
+  const layout = sample.hasLayout ? { flow, gap } : section.style
+  const result: SectionStyle = { ...style }
+  if (hasAutoLayout(section)) {
+    if (layout?.flow !== undefined) result.flow = layout.flow
+    if (layout?.gap !== undefined) result.gap = layout.gap
+  }
+  return { ...section, style: result }
+}
 
 export type Page = { id: string; slug: string; title: string; sections: Section[] }
 export type Project = { version: 1; id: string; name: string; theme: Theme; pages: Page[]; assets: Asset[] }

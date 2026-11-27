@@ -28,6 +28,9 @@ export function designMarkdown(project: Project): string {
     lines.push('### `' + page.slug + '.html`', '')
     for (const section of page.sections) {
       lines.push('- `' + section.id + '` · `' + section.type + '`'
+        + (section.hidden ? ' · hidden' : '')
+        + (section.style?.flow ? ' · flow ' + section.style.flow : '')
+        + (section.style?.gap !== undefined ? ' · gap ' + section.style.gap + ' px' : '')
         + (section.style ? ' · alignment ' + (section.style.align ?? 'default')
           + ', padding ' + (section.style.padding ?? 'default') + ', tone ' + (section.style.tone ?? 'default') : ''))
     }

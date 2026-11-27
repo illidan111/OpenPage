@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Artboard } from './Artboard.tsx'
 import { renderPage } from './render.ts'
 import { findSection, valueAt, type FieldPath, type Page, type Project } from './model.ts'
 import { useTextDrafts, type TextCommit } from './textDrafts.ts'
@@ -9,6 +10,7 @@ type CanvasProps = {
   page: Page
   mobile: boolean
   preview: boolean
+  shortcutsEnabled: boolean
   selected?: string
   selectionRequest?: { id: string }
   resolveAsset: (id: string) => string | undefined
@@ -71,7 +73,7 @@ export function Canvas(props: CanvasProps) {
   }, [props.selectionRequest, source])
   useLayoutEffect(() => () => onDispose.current(), [])
 
-  function connect() {
+  function connect(navigate: (event: KeyboardEvent) => boolean) {
     onDispose.current()
     const doc = frame.current?.contentDocument
     if (!doc) return
@@ -136,7 +138,7 @@ export function Canvas(props: CanvasProps) {
         }
         target.blur()
       } else {
-        latest.current.onShortcut(event)
+        if (!navigate(event)) latest.current.onShortcut(event)
       }
     }, options)
     for (const field of doc.querySelectorAll<HTMLElement>('[data-field]')) {
@@ -209,10 +211,8 @@ export function Canvas(props: CanvasProps) {
       <label className="page-picker"><span>Page</span><select aria-label="Page" value={page.id} onChange={(event) => onPage(event.target.value)}>
         {project.pages.map((entry) => <option value={entry.id} key={entry.id}>{entry.title}</option>)}
       </select></label>
-      <span className="canvas-meta">{mobile ? '390 px' : 'Desktop'}</span>
+      <span className="canvas-meta">{mobile ? 'Mobile · 390 px' : preview ? 'Desktop' : 'Desktop · 1280 px'}</span>
     </div>
-    <div className={'canvas-stage' + (mobile ? ' mobile' : '')}>
-      <iframe key={source.revision} ref={frame} className="page-frame" title={preview ? 'Site preview' : 'Editable site canvas'} sandbox="allow-same-origin" srcDoc={source.html} onLoad={connect} />
-    </div>
+    <Artboard frame={frame} source={source} mobile={mobile} preview={preview} active={props.shortcutsEnabled} connect={connect} />
   </section>
 }

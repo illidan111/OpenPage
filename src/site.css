@@ -88,3 +88,10 @@ section, nav, footer { position: relative; overflow-wrap: anywhere; }
   .gallery-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Section layout controls share the same rules in the editor and export. */
+.section.flow-row .grid { display: flex; flex-wrap: wrap; }
+.section.flow-row .grid > * { flex: 1 1 min(100%, 13rem); }
+.section.flow-column .grid,
+body[data-theme] .section.hero.has-image.flow-column .hero-inner { grid-template-columns: minmax(0,1fr); }
+body[data-theme] .section[class*="gap-"] :is(.grid, .hero-inner) { gap: var(--item-gap); }

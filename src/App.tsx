@@ -2,9 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
   Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store, ShieldAlert,
-  Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
+  EyeOff, Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
 } from 'lucide-react'
-import { importArchive, designMarkdown, exportArchive } from './archives.ts'
 import { AboutPage } from './AboutPage.tsx'
 import { AgentDialog } from './AgentDialog.tsx'
 import { Canvas } from './Canvas.tsx'
@@ -12,7 +11,7 @@ import { currentBundle } from './history.ts'
 import { Inspector, ThemePanel } from './Inspector.tsx'
 import { Modal } from './Modal.tsx'
 import {
-  changeContent, findSection, imageTypes, insertSection, limits, moveSection, newId, newSection, sectionInfo, updatePage, updateSection,
+  changeContent, copySectionStyle, pasteSectionStyle, findSection, imageTypes, insertSection, limits, moveSection, newId, newSection, sectionInfo, updatePage, updateSection,
   type FieldPath, type Page, type Section, type SectionDestination, type SectionType,
 } from './model.ts'
 import { ProjectLauncher } from './ProjectLauncher.tsx'
@@ -32,6 +31,7 @@ const coffeeIcons = { features: Coffee, gallery: Store }
 const coffeeLabels = { features: 'What we brew', gallery: 'The space', contact: 'Visit us' }
 
 function sectionLabel(section: Section): string {
+  if (section.layerName) return section.layerName
   return section.id.startsWith('coffee-') ? coffeeLabels[section.type as keyof typeof coffeeLabels] ?? sectionInfo[section.type].label : sectionInfo[section.type].label
 }
 
@@ -70,7 +70,7 @@ function useAssetUrls(files: Map<string, Blob> | undefined) {
   return urls
 }
 
-type Dialog = 'new' | 'library' | 'export' | 'rename' | 'agent' | 'reopen'
+type Dialog = 'new' | 'library' | 'export' | 'rename' | 'agent' | 'reopen' | 'layer-name'
 type SectionDrag = { id: string; pointer: number; x: number; y: number }
 
 function dropRow(event: ReactPointerEvent<HTMLButtonElement>): string | undefined {
@@ -121,12 +121,13 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   const [selectionRequest, setSelectionRequest] = useState<{ id: string }>()
   const [panel, setPanel] = useState<'sections' | 'theme'>('sections')
   const [pane, setPane] = useState<'layers' | 'canvas' | 'properties'>('canvas')
-  const [mobile, setMobile] = useState(false)
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches)
   const [preview, setPreview] = useState(false)
   const [dialog, setDialog] = useState<Dialog>()
   const [busy, setBusy] = useState<string>()
   const [dragMarker, setDragMarker] = useState<{ source: string; target?: string }>()
   const [rename, setRename] = useState('')
+  const [styleSample, setStyleSample] = useState<ReturnType<typeof copySectionStyle>>()
   const [agentNote, setAgentNote] = useState<string>()
   const [tip, setTip] = useState(() => {
     try { return localStorage.getItem('openpage-editor-tip-dismissed') !== 'true' } catch { return true }
@@ -163,8 +164,28 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
       setPreview(false)
       return
     }
-    if (dialog || busyRef.current || !(event.metaKey || event.ctrlKey) || event.altKey) return
+    if (dialog || busyRef.current || readOnly || !page) return
     const key = event.key.toLowerCase()
+    if (event.altKey) {
+      if (!preview && selected && (event.ctrlKey || event.metaKey) && (key === 'c' || key === 'v')) {
+        event.preventDefault()
+        if (key === 'c') copyStyle()
+        else pasteStyle()
+      }
+      return
+    }
+    if (!preview && selected && key === 'f2') {
+      event.preventDefault()
+      renameLayer(selected)
+      return
+    }
+    if (!(event.metaKey || event.ctrlKey)) return
+    if (!preview && selected && (key === 'd' || key === 'h' && event.shiftKey)) {
+      event.preventDefault()
+      if (key === 'd') add(selected.type, { after: selected.id }, selected)
+      else toggleVisibility(selected)
+      return
+    }
     if (key === 'z' || key === 'y') {
       event.preventDefault()
       travel(key === 'y' || event.shiftKey ? 'redo' : 'undo')
@@ -255,6 +276,29 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
     return workspace.edit((project) => updateSection(project, page.id, id, (section) => changeContent(section, path, value)), edit)
   }
 
+  function copyStyle() {
+    if (!selected || !settleDraft()) return
+    setStyleSample(copySectionStyle(selected))
+    workspace.setNotice({ kind: 'info', text: 'Style copied. Select another section to paste it.' })
+  }
+
+  function pasteStyle() {
+    if (!page || !selected || !styleSample || !settleDraft()) return
+    workspace.edit(project => updateSection(project, page.id, selected.id, section => pasteSectionStyle(section, styleSample)))
+  }
+
+  function renameLayer(section: Section) {
+    if (!settleDraft()) return
+    setSelectedId(section.id)
+    setRename(sectionLabel(section))
+    setDialog('layer-name')
+  }
+
+  function toggleVisibility(section: Section) {
+    if (!page || !settleDraft()) return
+    workspace.edit(project => updateSection(project, page.id, section.id, current => ({ ...current, hidden: !current.hidden })))
+  }
+
   function reorder(id: string, index: number) {
     if (!page || !settleDraft()) return
     workspace.edit((project) => updatePage(project, page.id, (current) => moveSection(current, id, index)))
@@ -328,6 +372,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   async function handleImport(file: File) {
     await run('Checking project…', async () => {
       const current = workspace.live.current
+      const { importArchive } = await import('./archives.ts')
       const bundle = await importArchive(file, file.name, current ? currentBundle(current) : undefined).catch((error) => {
         setDialog(undefined)
         throw new Error(message(error) + ' Fix site.json or choose another project file. Your current project is unchanged.', { cause: error })
@@ -342,6 +387,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
       const current = workspace.live.current
       if (!current) return
       const filename = current.present.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'openpage'
+      const { designMarkdown, exportArchive } = await import('./archives.ts')
       if (kind === 'design') saveDownload(designMarkdown(current.present), 'DESIGN.md', 'text/markdown;charset=utf-8')
       else saveDownload(await exportArchive(currentBundle(current), kind), filename + (kind === 'static' ? '-site.zip' : '-project.zip'), 'application/zip')
       const text = kind === 'editable' ? 'Project download prepared. Reimport the ZIP to keep editing.'
@@ -417,8 +463,8 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         <button className="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={!history.future.length || Boolean(busy) || readOnly} onClick={() => travel('redo')}><Redo2 size={18} /></button>
       </div>
       <div className="device-switch" aria-label="Viewport">
-        <button aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={16} /><span>Desktop</span></button>
-        <button aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={16} /><span>Mobile</span></button>
+        <button aria-label="Desktop" title="Desktop" aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={16} /><span>Desktop</span></button>
+        <button aria-label="Mobile" title="Mobile" aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={16} /><span>Mobile</span></button>
       </div>
       <div className="top-actions">
         {!readOnly && <button className="secondary" aria-pressed={preview} onClick={() => { if (settleDraft()) setPreview(!preview) }}><Eye size={17} />{preview ? 'Exit preview' : 'Preview'}</button>}
@@ -454,7 +500,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
                 const title = sectionLabel(section)
                 return <div className={'section-row' + (selected?.id === section.id ? ' selected' : '')
                   + (dragMarker?.target === section.id ? ' drop-target' : '') + (dragMarker?.source === section.id ? ' dragging' : '')}
-                  key={section.id} data-section-row={section.id}>
+                  key={section.id} data-section-row={section.id} data-hidden={section.hidden || undefined}>
                   <button className="drag-handle" disabled={Boolean(busy)} aria-label={'Reorder ' + title} title="Drag to reorder or use Alt + ↑ / ↓"
                     onPointerDown={(event) => startDrag(event, section.id)}
                     onPointerMove={moveDrag}
@@ -467,7 +513,9 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
                         reorder(section.id, index + (event.key === 'ArrowUp' ? -1 : 1))
                       }
                     }}><GripVertical size={15} /></button>
-                  <button className="section-select" aria-pressed={selected?.id === section.id} onClick={() => { revealSection(section.id); setPane('canvas') }} title={title}><Icon size={17} /><span>{title}</span></button>
+                  <button className="section-select" aria-pressed={selected?.id === section.id} onClick={() => { revealSection(section.id); setPane('canvas') }} onDoubleClick={() => renameLayer(section)} title={title}><Icon size={17} /><span>{title}</span></button>
+                  <button className="layer-eye" title={(section.hidden ? 'Show ' : 'Hide ') + title} aria-label={(section.hidden ? 'Show ' : 'Hide ') + title}
+                    onClick={() => toggleVisibility(section)}>{section.hidden ? <EyeOff size={14} /> : <Eye size={14} />}</button>
                   <div className="section-moves">
                     <button title="Move up" aria-label={'Move ' + title + ' up'} disabled={index === 0 || Boolean(busy)} onClick={() => reorder(section.id, index - 1)}><ArrowUp size={13} /></button>
                     <button title="Move down" aria-label={'Move ' + title + ' down'} disabled={index === page.sections.length - 1 || Boolean(busy)} onClick={() => reorder(section.id, index + 1)}><ArrowDown size={13} /></button>
@@ -490,11 +538,12 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         </div>
       </aside>}
       <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
-        resolveAsset={assetUrl} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
+        shortcutsEnabled={visible && !dialog && !busy && !readOnly} resolveAsset={assetUrl} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
       {!preview && !readOnlyView && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
         onContent={(path, value, edit) => Boolean(selected && (edit || settleDraft()) && change(selected.id, path, value, edit))}
         onStyle={(style) => { if (selected && settleDraft()) workspace.edit((project) => updateSection(project, page.id, selected.id, (section) => ({ ...section, style }))) }}
-        onUpload={upload}
+        onCopyStyle={copyStyle} onPasteStyle={pasteStyle} canPasteStyle={Boolean(styleSample)}
+        onRename={() => { if (selected) renameLayer(selected) }} onUpload={upload}
         onSwitchTab={settleDraft}
         onDuplicate={() => { if (selected) add(selected.type, { after: selected.id }, selected) }}
         onDelete={() => {
@@ -535,12 +584,22 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
       <p>Open the latest saved version and move editing access to this tab. Download this local view or work on a copy first if it contains changes you want to keep.</p>
       <button className="primary" disabled={Boolean(busy)} onClick={() => void run('Reopening project…', async () => { await workspace.reopen(); resetView() }, true)}>Reopen latest</button>
     </Modal>}
+    {dialog === 'layer-name' && selected && page && !readOnly && <Modal title="Rename layer" onClose={() => setDialog(undefined)}>
+      <form onSubmit={event => {
+        event.preventDefault()
+        if (workspace.edit(project => updateSection(project, page.id, selected.id, section => ({ ...section, layerName: rename.trim() })))) setDialog(undefined)
+      }}>
+        <label className="field"><span>Layer name</span><input data-initial-focus required maxLength={80} value={rename}
+          onFocus={event => event.target.select()} onChange={event => setRename(event.target.value)} /></label>
+        <button className="primary" type="submit" disabled={!rename.trim()}>Save name</button>
+      </form>
+    </Modal>}
     {dialog === 'rename' && !readOnly && <Modal title="Rename project" onClose={() => setDialog(undefined)}>
       <form onSubmit={(event) => {
         event.preventDefault()
         if (workspace.edit((project) => ({ ...project, name: rename.trim() }))) setDialog(undefined)
       }}>
-        <label className="field"><span>Project name</span><input autoFocus required maxLength={160} value={rename} onChange={(event) => setRename(event.target.value)} /></label>
+        <label className="field"><span>Project name</span><input data-initial-focus required maxLength={160} value={rename} onChange={(event) => setRename(event.target.value)} /></label>
         <button className="primary" type="submit" disabled={!rename.trim()}>Save name</button>
       </form>
     </Modal>}

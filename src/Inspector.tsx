@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Copy, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
-import { alignments, fonts, radii, sectionInfo, spacings, tones, valueAt, type FieldPath, type Link, type Section, type SectionStyle, type SiteImage, type Theme } from './model.ts'
+import { ArrowDown, ArrowRight, ClipboardPaste, Copy, Image as ImageIcon, Pencil, Plus, Trash2, WrapText } from 'lucide-react'
+import { alignments, fonts, hasAutoLayout, layoutGaps, radii, sectionInfo, spacings, tones, valueAt, type FieldPath, type Link, type Section, type SectionStyle, type SiteImage, type Theme } from './model.ts'
 import { hasThemeOverrides, resetThemeOverrides, selectPreset, themeInfo, themeTokens } from './themes.ts'
 import { useTextDrafts, type TextCommit } from './textDrafts.ts'
 import { SectionPreview } from './VisualPreview.tsx'
@@ -202,6 +202,10 @@ type InspectorProps = {
   onContent: (path: FieldPath, value: unknown, edit?: TextCommit) => boolean
   onStyle: (style: SectionStyle) => void
   onUpload: ImageUpload
+  canPasteStyle: boolean
+  onCopyStyle: () => void
+  onPasteStyle: () => void
+  onRename: () => void
   onDuplicate: () => void
   onDelete: () => void
   onSwitchTab: () => boolean
@@ -296,15 +300,33 @@ export function Inspector(props: InspectorProps) {
   return <aside className="inspector" aria-label="Section inspector">
     {section ? <>
       <div className="panel-scroll" ref={panel}>
-        <h2>{sectionInfo[section.type].label}</h2>
+        <div className="inspector-heading"><h2>{section.layerName ?? sectionInfo[section.type].label}</h2>
+          <button aria-label="Rename layer" title="Rename layer (F2)" onClick={props.onRename}><Pencil size={14}/></button></div>
         <div className="tabs" aria-label="Inspector view">
           <button className={tab === 'content' ? 'selected' : ''} aria-pressed={tab === 'content'} onClick={() => { if (onSwitchTab()) setTab('content') }}>Content</button>
           <button className={tab === 'style' ? 'selected' : ''} aria-pressed={tab === 'style'} onClick={() => { if (onSwitchTab()) setTab('style') }}>Style</button>
         </div>
         {tab === 'content' ? <ContentFields key={section.id} {...props} section={section} /> : <div className="field-grid">
+          {hasAutoLayout(section) && <fieldset className="auto-layout">
+            <legend>Auto layout</legend>
+            <div className="flow-options" role="group" aria-label="Item direction">
+              {([{ value: undefined, label: 'Auto', Icon: WrapText }, { value: 'row', label: 'Row', Icon: ArrowRight }, { value: 'column', label: 'Stack', Icon: ArrowDown }] as const)
+                .map(({ value, label, Icon }) => <button key={label} type="button" aria-pressed={section.style?.flow === value}
+                  onClick={() => onStyle({ ...section.style, flow: value })}><Icon size={15}/>{label}</button>)}
+            </div>
+            <label className="field"><span>Item gap</span>
+              <select value={section.style?.gap ?? ''} onChange={event => onStyle({ ...section.style,
+                gap: layoutGaps.find(gap => String(gap) === event.target.value) })}>
+                <option value="">Theme default</option>{layoutGaps.map(gap => <option value={gap} key={gap}>{gap} px</option>)}
+              </select></label>
+          </fieldset>}
           <Choice label="Alignment" value={section.style?.align} values={alignments} onChange={(align) => onStyle({ ...section.style, align })} />
           <Choice label="Vertical spacing" value={section.style?.padding} values={spacings} onChange={(padding) => onStyle({ ...section.style, padding })} />
           <Choice label="Background" value={section.style?.tone} values={tones} onChange={(tone) => onStyle({ ...section.style, tone })} />
+          <div className="style-transfer">
+            <button className="secondary" title="Copy style (Ctrl/⌘ Alt C)" onClick={props.onCopyStyle}><Copy size={13}/>Copy style</button>
+            <button className="secondary" title="Paste style (Ctrl/⌘ Alt V)" disabled={!props.canPasteStyle} onClick={props.onPasteStyle}><ClipboardPaste size={13}/>Paste style</button>
+          </div>
         </div>}
       </div>
       <div className="panel-actions inspector-actions">

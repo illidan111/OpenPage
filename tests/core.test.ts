@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { agentMetadata, agentPrompt } from '../src/agentHandoff.ts'
 import { exportArchive, importArchive } from '../src/archives.ts'
 import { currentBundle, record, redo, startHistory, undo } from '../src/history.ts'
-import { changeContent, insertSection, moveSection, newProject, newSection, starterSection, type Bundle, type Project, type Section } from '../src/model.ts'
+import { copySectionStyle, pasteSectionStyle, changeContent, insertSection, moveSection, newProject, newSection, starterSection, type Bundle, type Project, type Section } from '../src/model.ts'
 import { createProjectTransition } from '../src/projectTransition.ts'
 import { renderPage } from '../src/render.ts'
 import { createSaveQueue, flushLatest } from '../src/saveQueue.ts'
@@ -59,6 +59,55 @@ describe('visual starter choices', () => {
     expect(undo(reset).present.theme).toBe(switched)
     expect(undo(undo(reset)).present.theme).toBe(project.theme)
     expect(redo(undo(reset)).present.theme).toEqual({ preset: 'signal' })
+  })
+})
+
+describe('layer and layout settings', () => {
+  it('round-trips hidden layers, images, names and layout while publishing only visible markup', async () => {
+    const bundle = sampleBundle()
+    const [hero, footer] = bundle.project.pages[0].sections
+    Object.assign(hero, { hidden: true, layerName: 'Before launch' })
+    Object.assign(footer, { layerName: 'Contact "us" <here>' })
+    const cards = { ...newSection('features'), style: { flow: 'column' as const, gap: 0 as const } }
+    bundle.project.pages[0].sections.push(cards)
+    for (const kind of ['editable', 'static'] as const) {
+      const bytes = await exportArchive(bundle, kind)
+      const opened = await importArchive(new Blob([bytes]), 'example.zip')
+      expect(opened.project).toEqual(bundle.project)
+      expect(opened.files.get('photo')?.size).toBe(png.byteLength)
+      if (kind === 'static') {
+        const archive = readZip(bytes)
+        const html = new TextDecoder().decode(archive.extract('index.html'))
+        expect(html).not.toContain('id="first"')
+        expect(html).not.toContain('data-label=')
+        expect(html).toContain('flow-column gap-0')
+        expect(new TextDecoder().decode(archive.extract('styles.css'))).toContain('--item-gap: 0px')
+      }
+    }
+    const edit = renderPage(bundle.project, bundle.project.pages[0], { mode: 'edit', assetUrl: () => undefined })
+    expect(edit).toContain('data-label="Contact &quot;us&quot; &lt;here&gt;"')
+    expect(edit).not.toContain('id="first"')
+  })
+
+  it('transfers section styles independently of content and only replaces layout between compatible layers', () => {
+    const cards = { ...starterSection('features'), style: { flow: 'column' as const, gap: 0 as const, tone: 'accent' as const } }
+    const nav = { ...starterSection('nav'), style: { align: 'right' as const } }
+    const gallery = starterSection('gallery')
+    const styled = pasteSectionStyle(gallery, copySectionStyle(cards))
+    expect(styled).toEqual({ ...gallery, style: cards.style })
+    expect(styled.style).not.toBe(cards.style)
+    expect(pasteSectionStyle(nav, copySectionStyle(cards)).style).toEqual({ tone: 'accent' })
+    expect(pasteSectionStyle(cards, copySectionStyle(nav)).style).toEqual({ flow: 'column', gap: 0, align: 'right' })
+    expect(pasteSectionStyle(cards, copySectionStyle(gallery)).style).toEqual({})
+  })
+
+  it('validates layer names, visibility and finite layout settings', () => {
+    const { project } = sampleBundle()
+    for (const bad of [{ layerName: '' }, { layerName: '   ' }, { layerName: 'x'.repeat(81) }, { hidden: 'yes' }, { style: { gap: -1 } }, { style: { flow: 'diagonal' } }]) {
+      const invalid = structuredClone(project)
+      Object.assign(invalid.pages[0].sections[0], bad)
+      expect(() => projectFrom(invalid)).toThrow('Invalid site.json')
+    }
   })
 })
 

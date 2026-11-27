@@ -2,9 +2,9 @@
 
 OpenPage is a free, open-source visual builder for small websites. Edit supported sections, work with your own AI agent, and download the complete project.
 
-OpenPage **0.3.0-rc.1** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
+OpenPage **0.4.0-rc.1** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
 
-![OpenPage editor with the Sunday Coffee example](docs/design/workspace-editor.jpg)
+![OpenPage editor with the Design Festival example](docs/design/workspace-editor.jpg)
 
 ## Run locally
 
@@ -22,6 +22,10 @@ Open the local URL printed by Vite. Build and inspect a production preview with 
 The documented project format supports eight section types—navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer—and three design presets: editorial, signal, and studio. It does not support arbitrary HTML, React, CSS, or JavaScript editing.
 
 The workspace contains **15 editable templates** across Portfolio, Studio, Business, Editorial and Events. Open a card to preview the actual site on desktop or mobile. Choose **Use this template** to make a new project.
+
+The canvas opens at fit-to-width. Use **H** to pan, **V** to select, **+ / −** to zoom and **Shift+1** to fit again. The desktop artboard is 1280 px wide and the phone artboard is 390 px wide.
+
+In **Layers**, use the eye to hide a section, **F2** to rename it and **Ctrl/⌘ D** to duplicate it. Hidden sections stay in editable projects. In **Style → Auto layout**, choose a row or stack and a gap for cards, galleries or a hero image. **Copy style** and **Paste style** transfer formatting between sections in this editor tab. The keyboard equivalents are **Ctrl/⌘ Alt C** and **Ctrl/⌘ Alt V**.
 
 Photos and their provenance are listed in [docs/ASSETS.md](docs/ASSETS.md).
 

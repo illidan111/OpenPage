@@ -1,5 +1,5 @@
 import siteCss from './site.css?inline'
-import { sectionInfo, type FieldPath, type Link, type Page, type Project, type Section, type SiteImage } from './model.ts'
+import { layoutGaps, sectionInfo, type FieldPath, type Link, type Page, type Project, type Section, type SiteImage } from './model.ts'
 import { themeCss } from './themes.ts'
 import { isSafeHref } from './validate.ts'
 
@@ -53,11 +53,14 @@ const icons = [
 ]
 
 export function renderSection(section: Section, edit: boolean, resolve: (id: string) => string | undefined, placeholders = false): string {
+  if (section.hidden) return ''
   const { content, type, style } = section
   const copy = (value: string, ...path: FieldPath) => text(value, path, edit)
   const anchor = (value: Link, path: FieldPath, className?: string) => link(value, path, edit, className)
   const intro = (heading: string, description?: string) => '<h2 class="section-title">' + copy(heading, 'heading') + '</h2>' + (description ? '<p class="section-intro">' + copy(description, 'intro') + '</p>' : '')
   const classes = ['section']
+  if (style?.flow) classes.push('flow-' + style.flow)
+  if (style?.gap !== undefined) classes.push('gap-' + style.gap)
   if (style?.align) classes.push('align-' + style.align)
   if (style?.padding) classes.push('pad-' + style.padding)
   if (style?.tone) classes.push('tone-' + style.tone)
@@ -134,7 +137,7 @@ export function renderSection(section: Section, edit: boolean, resolve: (id: str
     }
   }
   return '<' + tag + ' id="' + escapeHtml(section.id) + '" class="' + classes.join(' ') + '"'
-    + (edit ? ' data-section="' + escapeHtml(section.id) + '" data-label="' + sectionInfo[type].label + '"' : '')
+    + (edit ? ' data-section="' + escapeHtml(section.id) + '" data-label="' + escapeHtml(section.layerName ?? sectionInfo[type].label) + '"' : '')
     + '>' + inner + '</' + tag + '>'
 }
 
@@ -154,9 +157,10 @@ export function renderPage(project: Project, page: Page, options: RenderOptions)
     : previewPolicy + '<style>' + renderStyles(project) + (edit ? editingCss : '') + '</style>'
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'
     + title + '</title>' + styles + '</head><body data-theme="' + project.theme.preset + '">'
-    + (sections || (edit ? '<div class="empty-page">Add a section to start building this page.</div>' : '')) + '</body></html>\n'
+    + (sections || (edit ? '<div class="empty-page">' + (page.sections.length ? 'Show a layer to see it on the canvas.' : 'Add a section to start building this page.') + '</div>' : '')) + '</body></html>\n'
 }
 
 export function renderStyles(project: Project): string {
-  return themeCss(project.theme) + '\n' + siteCss
+  const gaps = layoutGaps.map(gap => '.gap-' + gap + ' { --item-gap: ' + gap + 'px; }').join('\n')
+  return [themeCss(project.theme), siteCss, gaps].join('\n')
 }
