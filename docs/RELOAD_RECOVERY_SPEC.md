@@ -32,6 +32,4 @@ Use specific quota guidance only for `QuotaExceededError`. Other failures retain
 - Releasing or unexpectedly losing a witness invalidates its writer; cleanup and failed validation release acquired locks.
 - Injected quota/abort failures preserve all stores and permit retry; export/reimport retains local changes and images.
 - Existing tests, production build, example validation and a clean source-archive installation pass.
-- Real-browser reload, close/reopen and two-tab acceptance remain a separate requirement. Windows Computer Use was blocked on 10 November 2026 before the first page capture because it could not confidently determine the browser URL for policy enforcement. Do not bypass that block or count deterministic tests as real-browser acceptance.
-
-Firefox and WebKit were not found in the inspected local installations/runtime paths. Previous first-run Chromium evidence remains historical evidence for `0.2.0-rc.1`, not acceptance of this follow-up.
+- Exercise reload, close/reopen and two-tab conflicts in a real browser. Results for the 27 November run are in [the acceptance report](STATUS.md).

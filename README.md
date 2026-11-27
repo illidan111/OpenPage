@@ -2,7 +2,7 @@
 
 OpenPage is a free, open-source visual builder for small websites. Edit supported sections, work with your own AI agent, and download the complete project.
 
-**Status:** OpenPage is a local candidate 0.2.0-rc.1. The first-run walkthrough was completed in Chromium-based IAB; see [docs/FIRST_RUN_ACCEPTANCE.md](docs/FIRST_RUN_ACCEPTANCE.md) for observed outcomes and limits. OpenPage is not publicly deployed or hosted. There is no account, cloud storage, or built-in AI service.
+OpenPage **0.2.0-rc.2** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
 
 ![OpenPage editor with the Sunday Coffee example](docs/design/editor-first-run.jpg)
 
@@ -35,7 +35,7 @@ On a clean visit, choose **Start blank**, **Choose a template**, or **Open proje
 
 Select a section to edit its text and settings. **Add section** opens a visual library; choose a category and a placement such as after the selected section, at the start, or at the end of the page. Theme presets preserve custom colors, font, spacing, and radius. **Reset custom theme settings** removes global overrides while keeping section styles and content; the change can be undone.
 
-Projects and image files are saved in IndexedDB in this browser on this device. They are not synced between devices. Download a project ZIP as a portable backup before clearing browser data or moving your work. Use one editing tab per project. If another tab has editing access, this tab shows **Read-only in this tab** or **Editing access moved to another tab** and keeps its in-memory work. Choose **Download project**, **Work on a copy**, or **Edit in this tab**, then **Reopen latest** to open the latest saved version and move editing access here. A read-only reservation may remain after the previous tab is closed or this page is reloaded; use **Edit in this tab → Reopen latest** to claim access even then. Download or make a copy first if the current tab has changes you need to keep.
+Projects and image files are saved in IndexedDB in this browser on this device. They are not synced between devices. Download a project ZIP as a portable backup before clearing browser data or moving your work. Use one editing tab per project. If another tab has editing access, this tab shows **Read-only in this tab** or **Editing access moved to another tab** and keeps its in-memory work. Choose **Download project**, **Work on a copy**, or **Edit in this tab**, then **Reopen latest** to open the latest saved version and move editing access here. When you reopen a saved project, OpenPage can restore editing access if it can verify that the previous tab has closed. Older reservations and browsers without Web Locks may still require **Edit in this tab → Reopen latest**. Download or make a copy first if the current tab has changes you need to keep.
 
 ## Keep editing or download a site
 
