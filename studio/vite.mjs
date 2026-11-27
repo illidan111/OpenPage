@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
 
 const archive = new URL('./vendor/studio-0.17.0.zip', import.meta.url)
-const types = { html:'text/html', js:'application/javascript', css:'text/css', wasm:'application/wasm',
+const types = { html:'text/html', js:'application/javascript', mjs:'application/javascript', css:'text/css', wasm:'application/wasm',
   json:'application/json', webmanifest:'application/manifest+json', png:'image/png', svg:'image/svg+xml', ico:'image/x-icon',
   ttf:'font/ttf', woff2:'font/woff2', md:'text/plain', txt:'text/plain' }
 

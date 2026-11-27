@@ -1,4 +1,21 @@
-# OpenPage 0.5.0
+# OpenPage 0.6.0
+
+The design studio now authors native Smart Animate transitions and runs local Figma Design plugins. In **Example · Ridge Notes**, choose **Present**, then **Read field guide**. To change the motion, select the button layer and open **Prototype**. Use **Plugins** to run a built-in command or import a compiled package.
+
+## Release verification
+
+| Workflow | Observed result |
+| --- | --- |
+| Native design file | Edited the outbound transition to 780 ms, linear, and downloaded the file through the studio. Reopened it in a fresh Chrome profile and played the link. Decoded the Kiwi records separately. Both destinations resolved to the intended frames. The outbound action was Smart Animate at 780 ms, and the return was Smart Animate at 450 ms with ease-in-out. |
+| Offline presentation | The exported HTML contained 22 distinct intermediate images for the outbound transition and 12 for the return. With the network disabled, Chrome at 390 px navigated both ways and honored reduced motion. |
+| Third-party plugin with document edits | Imported Figma’s official Conditional Plugin ZIP. It created five orange rectangles at x = 0, 150, 300, 450 and 600, selected them and fit the viewport. Undo removed the five objects in one step. A separate plugin that threw after creating a layer rolled back that layer. |
+| Third-party plugin with UI | Imported Figma’s Post Message example from a folder. Its sandboxed UI sent a message, the main script returned a timed response and the UI received it. Installed plugins persisted across reload. Removing a plugin updated the library. |
+| Editor tools | Ran all four built-in commands on editable rectangles, checked their names, positions and selection, and played dissolve, push and instant transitions. The Russian toolbar fit a 360 px viewport. |
+| Build | The studio Vue type check, both production builds, all 58 OpenPage tests and the Ridge project validation passed. The integration patch applies to the pinned upstream revision. |
+
+The two third-party packages used the original manifests and code from [Figma’s plugin samples](https://github.com/figma/plugin-samples/tree/03131bef561eb25ee2b704e3b39e40acc70330e0). The TypeScript sample was compiled with esbuild. Local round-trip and binary inspection cover OpenPage’s export. Import in Figma Design requires a separate verification in the hosted editor.
+
+## OpenPage 0.5.0
 
 OpenPage includes the website builder and a local design studio with real `.fig` documents. Start at [Design Studio](http://127.0.0.1:4173/studio/) or the [template gallery](http://127.0.0.1:4173/). On the studio home screen, **Example · Ridge Notes** opens a two-screen design. **Present** runs it.
 

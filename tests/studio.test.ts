@@ -6,7 +6,8 @@ import { stageDesign, readDesign, finishDesign } from '../src/studioTransfer'
 import { designFile } from '../src/designCopy'
 import { parseProject } from '../src/validate'
 import { prototypeHTML, type Slide } from '../studio/prototypeFile'
-import { importedTarget, replaceNavigation } from '../studio/nativeNavigation'
+import { readPlugin } from '../studio/pluginLibrary'
+import { importedTarget, linkMotion, motion, replaceNavigation } from '../studio/nativeNavigation'
 
 describe('moving a page into the studio', () => {
   it('keeps simultaneous transfers independent and releases a completed transfer', async () => {
@@ -49,6 +50,16 @@ describe('portable prototypes', () => {
     expect(importedTarget(changed)).toBe('1:19')
     expect(replaceNavigation(changed, undefined, () => actionId)).toEqual([compound])
   })
+  it('saves Smart Animate as native seconds and restores its curve and milliseconds', () => {
+    const options = motion({ mode: 'smart', duration: 725, easing: 'ease-in-out' })
+    const saved = replaceNavigation([compound], destination, () => actionId, options)
+    expect(saved).toContainEqual(expect.objectContaining({ actions: [expect.objectContaining({
+      transitionType: 'SMART_ANIMATE', transitionDuration: 0.725, easingType: 'INOUT_CUBIC'
+    })] }))
+    expect(linkMotion(undefined, saved)).toEqual(options)
+    expect(linkMotion('broken JSON', saved)).toEqual(options)
+    expect(linkMotion(JSON.stringify({ ...options, duration: 20000 }), saved).duration).toBe(10000)
+  })
   const base = { id: 'a', name: '<Journal>', image: 'data:image/png;base64,AAAA', links: [] }
   const link = { name: '"Read"', target: 'b', left: 11, top: 7, width: 44, height: 15 }
   it('embeds the two screens with escaped names and a working relative link', () => {
@@ -72,6 +83,26 @@ it('bundles a local editor, renderer, fonts, legal notices and native editable e
   expect(Object.keys(zip).some(p => p.endsWith('.wasm'))).toBe(true)
   expect(Object.keys(zip).some(p => p.endsWith('.ttf'))).toBe(true)
   expect(zip['THIRD-PARTY-NOTICES.md'].length).toBeGreaterThan(500)
+  expect(zip['plugins/quickjs.mjs'].length).toBeGreaterThan(100000)
+  expect(strFromU8(zip['plugins/LICENSE.txt'])).toContain('Fabrice Bellard')
   expect(zip['LICENSE-OpenPencil.txt'].length).toBeGreaterThan(500)
   expect(unzipSync(zip['ridge-notes.fig'])['canvas.fig'].length).toBeGreaterThan(1000)
+})
+
+describe('local Figma plugin packages', () => {
+  const manifest = { api: '1.0.0', name: 'Arrange', id: 'sample-arrange', main: 'dist/code.js',
+    ui: 'dist/ui.html', editorType: ['figma'], menu: [{ name:'Size', menu:[{name:'Half',command:'half'}] }] }
+  function files(change = {}) {
+    return new Map([['sample/manifest.json',JSON.stringify({...manifest,...change})],
+      ['sample/dist/code.js','figma.closePlugin()'],['sample/dist/ui.html','<button>Run</button>']])
+  }
+  it('resolves nested compiled files and menu commands relative to the manifest', () => {
+    expect(readPlugin(files())).toMatchObject({id:'sample-arrange',html:'<button>Run</button>',
+      commands:[{ name:'Size / Half', command:'half' }]})
+  })
+  it('reports missing builds, unsupported command parameters and required network domains at import', () => {
+    expect(()=>readPlugin(files({main:'missing.js'}))).toThrow(/Missing compiled/)
+    expect(()=>readPlugin(files({menu:[{name:'Resize',command:'resize',parameters:[{}]}]}))).toThrow(/parameters/)
+    expect(()=>readPlugin(files({networkAccess:{allowedDomains:['https://example.com']}}))).toThrow(/network/)
+  })
 })

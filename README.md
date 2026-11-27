@@ -1,6 +1,6 @@
 # OpenPage
 
-OpenPage 0.5.0 is a free, local-first workspace for interface design and website building. Design Studio opens and saves editable `.fig` files. The website builder ships with 15 templates and exports complete static sites.
+OpenPage 0.6.0 is a free, local-first workspace for interface design and website building. Design Studio opens and saves editable `.fig` files. The website builder ships with 15 templates and exports complete static sites.
 
 ![Ridge Notes in OpenPage Design Studio](docs/design/design-studio.jpg)
 
@@ -19,7 +19,9 @@ Open the local URL printed by Vite. The design studio is at the same address und
 
 Open **Design studio** from the gallery or navigate to `/studio/`. Choose **New design**, import a `.fig`, or try **Example · Ridge Notes**. The example contains two editable mobile screens, locally bundled photography and a working return trip. Use the layers panel, canvas tools and inspector for frames, paths, typography, components, instances, variables and auto layout. **Download .fig** saves an editable file you can reopen on another device.
 
-Select a layer inside a top-level frame, choose **Prototype**, pick a destination on the same page and save. **Present** starts at the selected frame, or the first frame on the page. **Download HTML** in the player embeds the rendered screens and accessible links in a standalone document. Send the HTML for review and the `.fig` for editing.
+Select a layer inside a top-level frame and choose **Prototype**. Pick a destination and a transition. **Smart Animate** matches layers by name and type within the same hierarchy. Give corresponding layers the same name to animate position, size, rotation, corner radius, solid fills and opacity. Layers that enter or leave fade. Instant, dissolve and push transitions are available alongside four timing curves and a duration in milliseconds. **Present** plays the flow. **Download HTML** creates a standalone presentation with the same transitions and supports the viewer’s reduced-motion setting. **Download .fig** writes editable native prototype connections.
+
+Open **Plugins** to snap layers to the pixel grid, distribute them horizontally, number them or select matching fills. Import an offline Figma Design plugin from a ZIP or a folder containing its `manifest.json`, compiled JavaScript and any bundled HTML. Installed plugins stay in this browser. The local runtime supports layer operations, selection, viewport, plugin data, client storage, menu commands, timers and HTML messaging. An edit made by a synchronous command can be undone in one step. See the [plugin and animation limits](docs/KNOWN_LIMITATIONS.md).
 
 Open any website template's preview and choose **Open in design studio**. The studio imports the selected page at the preview width, with text, layers and images. In an existing site, choose **Edit as design**. The website and the new design copy have separate editing histories.
 

@@ -1,6 +1,6 @@
 # OpenPage 0.1 acceptance report
 
-The latest design studio and site acceptance results are in [the 0.5.0 release report](STATUS.md). This is the baseline 0.1.0 report. See [0.1.1-rc.1 hardening acceptance](RC_ACCEPTANCE.md) for the subsequent user walkthrough, discovered defects, fixes and current screenshots.
+The latest design studio and site acceptance results are in [the current release report](STATUS.md). This is the baseline 0.1.0 report. See [0.1.1-rc.1 hardening acceptance](RC_ACCEPTANCE.md) for the subsequent user walkthrough, discovered defects, fixes and current screenshots.
 
 Date: 7 November 2026. Product source accepted at `2c7f849`. Status: working local release candidate; no public deployment or remote repository was created. This report records observed checks, rather than claiming exhaustive production certification.
 

@@ -15,18 +15,18 @@ index 247dbe9..929c183 100644
        /* Pre-boot support notice; the app CSS never loads when it shows. */
        #boot-notice {
 diff --git a/packages/fig/src/node-change/export/node.ts b/packages/fig/src/node-change/export/node.ts
-index c505e11..4344e40 100644
+index c505e11..26ed067 100644
 --- a/packages/fig/src/node-change/export/node.ts
 +++ b/packages/fig/src/node-change/export/node.ts
 @@ -65,6 +65,7 @@ import {
  } from './context'
  import { generatedFrameRecord, writesGeneratedFrame } from './generated'
  import { writeOwnInstanceName } from './instance-name'
-+import { replaceNavigation } from './openpage-navigation'
++import { linkMotion, replaceNavigation } from './openpage-navigation'
  import { mergeOverrides, serializeRuntimePropertyOverrides } from './override-claims'
  import { boundPropertyGuid, variantPropertyCopies, writtenSetProperties } from './property-copies'
  import { exportedNode } from './resolved-bindings'
-@@ -1102,6 +1103,20 @@ export function sceneNodeToKiwiWithContext(
+@@ -1102,14 +1103,32 @@ export function sceneNodeToKiwiWithContext(
    context.serializeVariableBindings(node, nc, context.graph, context.varIdToGuid)
    mergeParameterBindings(nc)
    applyRawFigmaNodeFields(context, node, nc)
@@ -42,11 +42,24 @@ index c505e11..4344e40 100644
 +      candidate.pluginData.some(entry => entry.pluginId === 'openpage-studio' && entry.key === 'screen' && entry.value === link.value))
 +    const target = frame ? getOrCreateNodeGuid(context, frame.id, localIdCounter) : undefined
 +    nc.prototypeInteractions = replaceNavigation(nc.prototypeInteractions ?? [], target,
-+      () => getOrCreatePropertyGuid(context, 'openpage-click:' + node.id, localIdCounter))
++      () => getOrCreatePropertyGuid(context, 'openpage-click:' + node.id, localIdCounter),
++      linkMotion(node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'motion')?.value, nc.prototypeInteractions))
 +  }
    applyVariableModes(context, node, nc)
  
    applyExportSettingsPluginData(node)
+   applyLibrarySourcePluginData(node)
+   serializeNodeStatus(node, nc)
+   applyTextPathBoxPluginData(node, savedInFigmaBox(node))
+-  const pluginData = mergePluginData(node.pluginData)
++  // Navigation is native in the exported file. A future edit in another editor must win.
++  const pluginData = mergePluginData(node.pluginData.filter(entry =>
++    entry.pluginId !== 'openpage-studio' || !['screen', 'target', 'motion'].includes(entry.key)))
+   if (pluginData.length > 0) nc.pluginData = pluginData
++  else delete nc.pluginData
+   if (node.pluginRelaunchData.length > 0) {
+     nc.pluginRelaunchData = serializePluginRelaunchData(node.pluginRelaunchData)
+   }
 diff --git a/src/app/cloud/integration/off/index.ts b/src/app/cloud/integration/off/index.ts
 index ebbcd96..6d668e5 100644
 --- a/src/app/cloud/integration/off/index.ts
@@ -282,7 +295,7 @@ index f37b581..0006c31 100644
        // Syntax is lowered to the supported browser baseline; APIs are not polyfilled.
        target: viteBuildTarget(),
 diff --git a/vite/pwa.ts b/vite/pwa.ts
-index 1633668..f984405 100644
+index 1633668..464e38d 100644
 --- a/vite/pwa.ts
 +++ b/vite/pwa.ts
 @@ -32,8 +32,8 @@ export function openPencilPwaPlugin() {
@@ -291,7 +304,7 @@ index 1633668..f984405 100644
        sourcemap: false,
 -      globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico,ttf,webmanifest}'],
 -      navigateFallback: '/index.html',
-+      globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico,ttf,woff2,fig,webmanifest}'],
++      globPatterns: ['**/*.{js,mjs,css,html,wasm,png,svg,ico,ttf,woff2,fig,webmanifest}'],
 +      navigateFallback: '/studio/index.html',
        navigateFallbackDenylist: NOT_EDITOR_PAGES,
        globIgnores: ['assets/shiki/**'],

@@ -25,7 +25,7 @@ def package(source):
     files["licenses/html-engine.txt"] = source / "packages/html-engine/wasm/THIRD-PARTY-NOTICES.md"
     for license in (source / "packages/core/assets").glob("*OFL.txt"):
         files["licenses/" + license.name] = license
-    for required in ("index.html", "sw.js", "demo.fig", "ridge-notes.fig", "THIRD-PARTY-NOTICES.md"):
+    for required in ("index.html", "sw.js", "demo.fig", "ridge-notes.fig", "plugins/quickjs.mjs", "plugins/LICENSE.txt", "THIRD-PARTY-NOTICES.md"):
         if required not in files:
             raise ValueError("Studio build is missing " + required)
     with ZipFile(temporary, "w") as archive:
@@ -59,8 +59,13 @@ def rebuild(source):
     run("git", "apply", "--ignore-space-change", str(ROOT / "openpencil.patch"))
     addon = source / "src/openpage"
     addon.mkdir()
-    for filename in ("StudioBar.vue", "flow.ts", "nativeNavigation.ts", "prototypeFile.ts"):
-        shutil.copyfile(ROOT / filename, addon / filename)
+    for extension in ("*.ts", "*.vue", "*.js"):
+        for file in ROOT.glob(extension):
+            shutil.copyfile(file, addon / file.name)
+    runtime = source / "openpage-runtime"
+    shutil.copytree(ROOT / "runtime", runtime, ignore=shutil.ignore_patterns("node_modules"))
+    run(shutil.which("npm.cmd") or "npm", "ci", "--prefix", str(runtime))
+    run("node", str(runtime / "build.mjs"), str(source / "public/plugins"))
     navigation = source / "packages/fig/src/node-change/export/openpage-navigation.ts"
     shutil.copyfile(ROOT / "nativeNavigation.ts", navigation)
     shutil.copyfile(ROOT.parent / "src/studioTransfer.ts", addon / "studioTransfer.ts")

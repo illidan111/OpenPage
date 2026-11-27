@@ -37,7 +37,7 @@ function button(frame, text, target) {
     height: 52, cornerRadius: 12, fills: [paint(pine)] })
   const interaction = { id: guid(100 + screenIds[target]), event: { interactionType: 'ON_CLICK' },
     actions: [{ connectionType: 'INTERNAL_NODE', navigationType: 'NAVIGATE',
-      transitionType: 'INSTANT_TRANSITION', transitionNodeID: guid(screenIds[target]) }] }
+      transitionType: 'SMART_ANIMATE', transitionDuration: 0.45, easingType: 'INOUT_CUBIC', transitionNodeID: guid(screenIds[target]) }] }
   graph.updateNode(hit.id, { source: { ...hit.source, fig: { ...hit.source.fig,
     rawNodeFields: { prototypeInteractions: [interaction] } } } })
   label(hit, text, 16, 15, 15, 600, paper, 240)
