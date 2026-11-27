@@ -2,7 +2,19 @@ import type { Bundle } from './model.ts'
 import { checkBundle } from './validate.ts'
 
 export type ProjectEntry = { id: string; name: string; updated: number }
-type Stored = ProjectEntry & { bundle: Bundle }
+type StoredFiles = Map<string, Blob | ArrayBuffer>
+type StoredBundle = Pick<Bundle, 'project'> & { files: StoredFiles }
+type Stored = ProjectEntry & { bundle: StoredBundle }
+const storesBytes = new WeakSet<IDBDatabase>()
+
+function unpackBundle(stored: StoredBundle): Bundle {
+  const files = new Map<string, Blob>()
+  for (const asset of stored.project.assets) {
+    const file = stored.files.get(asset.id)
+    if (file) files.set(asset.id, file instanceof ArrayBuffer ? new Blob([file], { type: asset.mediaType }) : file)
+  }
+  return { project: stored.project, files }
+}
 const lockMarker = 'web-lock-v1'
 type Guard = { id: string; revision: number; owner?: string; liveness?: typeof lockMarker }
 type OwnerWitness = { held: () => boolean; release: () => Promise<void>; lost: Promise<void> }
@@ -123,7 +135,7 @@ export async function currentProjectId(db: IDBDatabase): Promise<string | undefi
 
 export async function loadProject(db: IDBDatabase, id: string): Promise<Bundle | undefined> {
   const stored: Stored | undefined = await requestResult(db.transaction('projects').objectStore('projects').get(id))
-  return stored ? checkBundle(stored.bundle) : undefined
+  return stored ? checkBundle(unpackBundle(stored.bundle)) : undefined
 }
 
 async function guarded<T>(
@@ -183,16 +195,16 @@ export async function claimProject(
     if (!claim) return undefined
     claimed = Boolean(claim.session)
     try {
-      await checkBundle(claim.bundle)
+      const bundle = await checkBundle(unpackBundle(claim.bundle))
+      if (signal?.aborted) {
+        if (claim.session) await releaseProject(db, claim.session).catch(() => {})
+        return undefined
+      }
+      return { ...claim, bundle }
     } catch (error) {
       if (claim.session) await releaseProject(db, claim.session).catch(() => {})
       throw error
     }
-    if (signal?.aborted) {
-      if (claim.session) await releaseProject(db, claim.session).catch(() => {})
-      return undefined
-    }
-    return claim
   } finally {
     signal?.removeEventListener('abort', cancel)
     await Promise.all([probe?.release(), !claimed ? candidate.witness?.release() : undefined])
@@ -232,17 +244,38 @@ export async function saveProject(db: IDBDatabase, bundle: Bundle, session: Writ
     if (!file) throw new Error('Missing image “' + asset.file + '”.')
     files.set(asset.id, file)
   }
-  const revision = await guarded(db, id, ['projects', 'index', 'settings'], 'key', (transaction, guard, storedKey) => {
-    const expected = session.revision
+  const expected = session.revision
+  const persist = (storedFiles: StoredFiles) => guarded(db, id, ['projects', 'index', 'settings'], 'key', (transaction, guard, storedKey) => {
+    if (session.witness && !session.witness.held()) throw new ProjectConflict()
     if (expected === null ? Boolean(guard || storedKey !== undefined)
       : storedKey !== id || guard?.owner !== session.owner || guard.revision !== expected) throw new ProjectConflict()
     const next = (expected ?? 0) + 1
-    transaction.objectStore('projects').put({ ...entry, bundle: { project: bundle.project, files } })
+    transaction.objectStore('projects').put({ ...entry, bundle: { project: bundle.project, files: storedFiles } })
     transaction.objectStore('index').put(entry)
     transaction.objectStore('settings').put(id, 'active')
     writeGuard(transaction, session, next)
     return next
   })
+  // Some WebKit storage backends reject Blob writes. The aborted transaction leaves the
+  // revision untouched, so the same guarded save can retry with portable bytes.
+  async function persistBytes() {
+    const bytes: StoredFiles = new Map()
+    for (const [key, file] of files) bytes.set(key, await file.arrayBuffer())
+    return persist(bytes)
+  }
+  let revision: number
+  if (storesBytes.has(db)) {
+    revision = await persistBytes()
+  } else {
+    try {
+      revision = await persist(files)
+    } catch (error) {
+      if (!files.size || !(error instanceof DOMException) ||
+        (error.name !== 'DataCloneError' && !(error.name === 'UnknownError' && /blob|file data/i.test(error.message)))) throw error
+      revision = await persistBytes()
+      storesBytes.add(db)
+    }
+  }
   session.revision = revision
   return entry
 }

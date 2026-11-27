@@ -1,4 +1,4 @@
-import { IDBFactory } from 'fake-indexeddb'
+import { IDBFactory, IDBObjectStore as TestObjectStore } from 'fake-indexeddb'
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import { agentMetadata, agentPrompt } from '../src/agentHandoff.ts'
@@ -541,4 +541,32 @@ describe('portable exports', () => {
     expect(imported.project).toEqual(updated)
     expect(imported.files.get('photo')).toBe(current.files.get('photo'))
   })
+})
+
+it('recovers an aborted WebKit image write without advancing the revision twice', async () => {
+  const project = sampleBundle()
+  const db = await openStorage(new IDBFactory())
+  const session: WriteSession = { id: project.project.id, owner: 'webkit', revision: null }
+  const originalPut = TestObjectStore.prototype.put
+  let rejected = 0
+  const writes = vi.spyOn(TestObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, record, key) {
+    if (this.name === 'projects' && record.bundle.files.get('photo') instanceof Blob) {
+      rejected++
+      throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError')
+    }
+    return originalPut.call(this, record, key)
+  })
+  try {
+    await saveProject(db, project, session)
+    expect(session.revision).toBe(1)
+    await saveProject(db, project, session)
+    expect(rejected).toBe(1)
+    expect(session.revision).toBe(2)
+    const reopened = await loadProject(db, project.project.id)
+    expect(reopened!.files.get('photo')!.type).toBe('image/png')
+    expect(new Uint8Array(await reopened!.files.get('photo')!.arrayBuffer())).toEqual(png)
+  } finally {
+    writes.mockRestore()
+    db.close()
+  }
 })

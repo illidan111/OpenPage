@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
   Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store, ShieldAlert,
-  EyeOff, Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
+  PenTool, EyeOff, Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
 } from 'lucide-react'
 import { AboutPage } from './AboutPage.tsx'
 import { AgentDialog } from './AgentDialog.tsx'
@@ -401,6 +401,20 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
     })
   }
 
+  function editDesignCopy() {
+    if (!page) return
+    void run('Opening design copy…', async () => {
+      await workspace.flush()
+      const state = workspace.live.current
+      if (!state) return
+      const bundle = currentBundle(state)
+      const target = bundle.project.pages.find(item => item.id === page.id)
+      if (!target) throw new Error('This page is no longer available.')
+      const { openDesignCopy } = await import('./designCopy.ts')
+      await openDesignCopy(bundle, target, mobile ? 390 : 1280)
+    })
+  }
+
   function startTemplate(id: TemplateId) {
     void run('Creating project…', async () => {
       await workspace.replace(await loadTemplate(id), 'new')
@@ -430,10 +444,10 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   const alert = notice && <div className="notice toast" data-tone={notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}>
     <span>{notice.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => workspace.setNotice(null)}><X size={14} /></button>
   </div>
-  const launcher = <ProjectLauncher busy={Boolean(busy)} projects={projects} onStart={startTemplate} onImport={pickImport} onOpen={openLocal} />
+  const launcher = <ProjectLauncher busy={Boolean(busy)} projects={projects} beforeDesign={workspace.flush} onStart={startTemplate} onImport={pickImport} onOpen={openLocal} />
 
   if (!history || !project || !page) {
-    return <div className="editor editor-launcher"><header className="topbar"><span className="brand"><span className="brand-mark" />OpenPage</span>
+    return <div className="editor editor-launcher"><header className="topbar"><span className="brand"><File size={21} className="brand-mark" aria-hidden="true" />OpenPage</span>
       <button className="text-button" onClick={onAbout}>About OpenPage</button></header>
       <main className="launcher-scroll">
         {status === 'loading' ? <div className="loading" role="status">Opening your workspace…</div> : launcher}
@@ -450,7 +464,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   return <TextDraftContext value={drafts}><div className={'editor' + (preview || readOnlyView ? ' preview-mode' : '') + (readOnly ? ' tab-locked' : '')}>
     <header className="topbar">
       <button className="brand workspace-home" aria-label="Open workspace" title="Templates and saved projects" disabled={readOnly || Boolean(busy)}
-        onClick={() => { if (settleDraft()) setDialog('new') }}><span className="brand-mark" aria-hidden="true" /><span>OpenPage</span></button>
+        onClick={() => { if (settleDraft()) setDialog('new') }}><File size={21} className="brand-mark" aria-hidden="true" /><span>OpenPage</span></button>
       <span className="file-divider" aria-hidden="true">/</span>
       <button className="project-heading" title="Rename project" disabled={Boolean(busy) || readOnly} onClick={() => {
         if (settleDraft()) { setRename(project.name); setDialog('rename') }
@@ -534,6 +548,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
           </div>}
           <button className="secondary add-section" disabled={!canAdd || Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('library') }}><Plus size={17} />Add section</button>
           <button className="quiet-action" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('new') }}><Layers size={15} />Projects &amp; templates</button>
+          <button className="quiet-action" disabled={Boolean(busy)} onClick={editDesignCopy} title="Open this page as editable design layers"><PenTool size={15}/>Edit as design</button>
           <button className="quiet-action" disabled={Boolean(busy)} onClick={openAgent}><Sparkles size={15} />Edit with your AI</button>
         </div>
       </aside>}

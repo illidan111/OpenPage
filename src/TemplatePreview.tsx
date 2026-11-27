@@ -1,21 +1,40 @@
 import { useMemo, useState } from 'react'
-import { Monitor, Smartphone } from 'lucide-react'
+import { Monitor, PenTool, Smartphone } from 'lucide-react'
 import { Modal } from './Modal.tsx'
 import type { Bundle } from './model.ts'
 import type { Template } from './templates.ts'
 import { renderPage } from './render.ts'
 import { usePreviewAssets } from './VisualPreview.tsx'
 
-export function TemplatePreview({ template, bundle, busy, onClose, onUse }: {
-  template: Template; bundle: Bundle; busy: boolean; onClose: () => void; onUse: () => void
+export function TemplatePreview({ template, bundle, busy, onClose, onUse, beforeDesign }: {
+  template: Template; bundle: Bundle; busy: boolean; onClose: () => void; onUse: () => void; beforeDesign: () => Promise<unknown>
 }) {
+  const [opening, setOpening] = useState(false)
+  const [error, setError] = useState('')
   const [mobile, setMobile] = useState(false)
   const [pageId, setPageId] = useState(bundle.project.pages[0].id)
   const urls = usePreviewAssets(bundle)
   const page = bundle.project.pages.find((item) => item.id === pageId) ?? bundle.project.pages[0]
   const html = useMemo(() => renderPage(bundle.project, page, { mode: 'preview', assetUrl: (id) => urls.get(id) }), [bundle, page, urls])
+  async function openInStudio() {
+    setOpening(true)
+    setError('')
+    try {
+      await beforeDesign()
+      const { openDesignCopy } = await import('./designCopy.ts')
+      await openDesignCopy(bundle, page, mobile ? 390 : 1280)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open the design copy.')
+    } finally {
+      setOpening(false)
+    }
+  }
+
   return <Modal title={template.name + ' preview'} onClose={onClose} className="template-preview-dialog"
-    footer={<button className="primary" disabled={busy} onClick={onUse}>Use this template</button>}>
+    footer={<><button className="secondary" disabled={busy || opening} onClick={() => void openInStudio()}>
+      <PenTool size={15}/>{opening ? 'Opening studio…' : 'Open in design studio'}</button>
+      <button className="primary" disabled={busy || opening} onClick={onUse}>Use this template</button></>}>
+    {error && <p role="alert">{error}</p>}
     <div className="template-preview-controls">
       <span>Read-only template preview</span>
       <div className="device-switch" role="group" aria-label="Preview viewport">

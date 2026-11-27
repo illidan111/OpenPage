@@ -1,4 +1,26 @@
-# OpenPage 0.4.0-rc.1
+# OpenPage 0.5.0
+
+OpenPage includes the website builder and a local design studio with real `.fig` documents. Start at [Design Studio](http://127.0.0.1:4173/studio/) or the [template gallery](http://127.0.0.1:4173/). On the studio home screen, **Example · Ridge Notes** opens a two-screen design. **Present** runs it.
+
+## Acceptance on 27 November 2026
+
+| Workflow | Observed result |
+| --- | --- |
+| Website editing | In three fresh browser profiles, selected Design Festival, edited its heading, replaced the hero image, added a FAQ, changed the theme and opened the AI handoff. Downloaded both ZIPs, checked the replacement image bytes and heading, imported the editable ZIP into another profile, waited for Saved and reloaded. |
+| Website → design | In Chrome, opened each of the 15 templates as editable designs, alternating 390 px and 1280 px previews. Verified frame width and native text nodes. Imported the illustrated Design Festival mobile page in Firefox and WebKit as well. |
+| Freeform editing and prototype authoring | Opened the native Ridge Notes file, followed both links and added a third on-click link to an artboard using the layers panel and prototype dialog. Downloaded the edited file, reopened it in an independent profile and followed a link. Decoded the exported Kiwi records separately and resolved all three native navigation actions to the intended frame GUIDs. |
+| Standalone review | Downloaded HTML, disabled the network, opened the file at a 390 px viewport and used both linked buttons. The document fit the viewport. |
+| Shared design | Two independent Chrome profiles joined the same room using a private loopback MQTT broker for discovery. The second profile received the document over WebRTC. A layer rename from each profile appeared in the other. |
+| Local persistence | The Windows WebKit backend rejected IndexedDB writes containing a Blob. OpenPage retried with image bytes in a new transaction. Reimport, saved-state reload and image retention then passed. Older projects with stored Blobs also passed the regression suite. |
+| Build and tests | The TypeScript check and production Vite build passed. All 55 OpenPage tests passed, including all 15 portable template round trips. The CLI validated the Design Festival project. In selected OpenPencil suites covering component variants, variables, geometry and auto layout, 300 tests passed and 15 were skipped. The integration patch applies cleanly to the pinned upstream revision. |
+
+The three browser engines exercised on Windows were Google Chrome 158, Playwright Firefox 155 and Playwright WebKit 26.6. Each opened the native example, rendered its artboards and followed its prototype links. The standalone HTML and two-peer tests ran in Chrome. These were developer acceptance runs. Real-device Safari, cross-network NAT traversal and an import into Figma's own hosted editor were outside the verification environment.
+
+OpenPage implements basic native click navigation. Figma's complete prototype behavior, enterprise permissions, cloud history and plugin marketplace remain outside this release. The site designer and native studio retain their own file formats. [Known limitations](KNOWN_LIMITATIONS.md) · [Engine compatibility matrix](https://openpencil.dev/reference/figma-compatibility).
+
+[Design studio screenshot](design/design-studio.jpg) · [Template gallery screenshot](design/workspace-catalog.jpg) · [Website editor screenshot](design/workspace-editor.jpg).
+
+# Previous release 0.4.0-rc.1
 
 [Open the local editor](http://127.0.0.1:4173/). The catalog has two illustrated entry points for Design Festival and Ridge Notes. Each opens its live template preview. The remaining thirteen templates are available in the same gallery.
 

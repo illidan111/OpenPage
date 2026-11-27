@@ -1,5 +1,7 @@
 # Third-party notices
 
+The design studio redistributes OpenPencil 0.17.0, pinned to `8524f1aa181aa7b28d8e5a3f5b3637b009af2d5f`. The source tree contains its [MIT license](studio/LICENSE.openpencil) and the local modifications. The packaged runtime includes `LICENSE-OpenPencil.txt`, its dependency inventory in `THIRD-PARTY-NOTICES.md` and additional font and HTML-engine notices in `licenses/`. These are served under `/studio/`. [Upstream source](https://github.com/open-pencil/open-pencil/tree/8524f1aa181aa7b28d8e5a3f5b3637b009af2d5f).
+
 This file reproduces the license text shipped with the installed production dependency tree, including its transitive dependencies, as resolved from `package-lock.json` on 2026-11-07. Versions and license identifiers are listed per package. When dependencies change, regenerate and review these notices against the exact redistributed packages.
 
 | Package | Version | License |

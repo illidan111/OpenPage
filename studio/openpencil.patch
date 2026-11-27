@@ -1,0 +1,329 @@
+diff --git a/index.html b/index.html
+index 247dbe9..929c183 100644
+--- a/index.html
++++ b/index.html
+@@ -10,8 +10,9 @@
+       name="viewport"
+       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+     />
+-    <meta name="theme-color" content="#1e1e1e" />
+-    <title>OpenPencil</title>
++    <meta name="theme-color" content="#fafafb" />
++    <title>OpenPage Design Studio</title>
++    <meta name="openpage-mqtt" content="" />
+     <style>
+       /* Pre-boot support notice; the app CSS never loads when it shows. */
+       #boot-notice {
+diff --git a/packages/fig/src/node-change/export/node.ts b/packages/fig/src/node-change/export/node.ts
+index c505e11..4344e40 100644
+--- a/packages/fig/src/node-change/export/node.ts
++++ b/packages/fig/src/node-change/export/node.ts
+@@ -65,6 +65,7 @@ import {
+ } from './context'
+ import { generatedFrameRecord, writesGeneratedFrame } from './generated'
+ import { writeOwnInstanceName } from './instance-name'
++import { replaceNavigation } from './openpage-navigation'
+ import { mergeOverrides, serializeRuntimePropertyOverrides } from './override-claims'
+ import { boundPropertyGuid, variantPropertyCopies, writtenSetProperties } from './property-copies'
+ import { exportedNode } from './resolved-bindings'
+@@ -1102,6 +1103,20 @@ export function sceneNodeToKiwiWithContext(
+   context.serializeVariableBindings(node, nc, context.graph, context.varIdToGuid)
+   mergeParameterBindings(nc)
+   applyRawFigmaNodeFields(context, node, nc)
++  const link = node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'target')
++  if (link) {
++    let root = source
++    while (root.parentId) {
++      const parent = context.graph.getNode(root.parentId)
++      if (!parent || parent.type === 'CANVAS') break
++      root = parent
++    }
++    const frame = root.parentId && context.graph.getChildren(root.parentId).find(candidate =>
++      candidate.pluginData.some(entry => entry.pluginId === 'openpage-studio' && entry.key === 'screen' && entry.value === link.value))
++    const target = frame ? getOrCreateNodeGuid(context, frame.id, localIdCounter) : undefined
++    nc.prototypeInteractions = replaceNavigation(nc.prototypeInteractions ?? [], target,
++      () => getOrCreatePropertyGuid(context, 'openpage-click:' + node.id, localIdCounter))
++  }
+   applyVariableModes(context, node, nc)
+ 
+   applyExportSettingsPluginData(node)
+diff --git a/src/app/cloud/integration/off/index.ts b/src/app/cloud/integration/off/index.ts
+index ebbcd96..6d668e5 100644
+--- a/src/app/cloud/integration/off/index.ts
++++ b/src/app/cloud/integration/off/index.ts
+@@ -19,9 +19,11 @@ export const CLOUD_INCLUDED: boolean = false
+ // Still the identifier Home and Save to compare locations with; no provider registers it.
+ export { CLOUD_STORAGE_PROVIDER_ID } from '@/app/cloud/sessions/token'
+ 
+-/** The tour lives in OpenPencil Cloud's gallery, which a build without Cloud cannot reach. */
++/** Open the copy of the tour shipped with the standalone studio. */
+ export async function fetchOfficialTour(): Promise<Uint8Array | null> {
+-  return null
++  const response = await fetch(import.meta.env.BASE_URL + 'demo.fig')
++  if (!response.ok) throw new Error('Could not load the local tour.')
++  return new Uint8Array(await response.arrayBuffer())
+ }
+ 
+ /** Nothing opens from a Cloud link without Cloud. */
+diff --git a/src/app/collab/transport/trystero.ts b/src/app/collab/transport/trystero.ts
+index 28df7ec..0f60f31 100644
+--- a/src/app/collab/transport/trystero.ts
++++ b/src/app/collab/transport/trystero.ts
+@@ -45,11 +45,13 @@ function relayOpen(): boolean {
+ }
+ 
+ export const joinTrysteroCollabRoom: JoinCollabRoom = (roomId) => {
++  const broker = document.querySelector<HTMLMetaElement>('meta[name="openpage-mqtt"]')?.content.trim()
+   const room = joinTrysteroRoom(
+     {
+       appId: COLLAB_APP_ID,
++      ...(broker ? { relayConfig: { urls: [broker], redundancy: 1 } } : {}),
+       rtcConfig: {
+-        iceServers: [
++        iceServers: broker ? [] : [
+           { urls: 'stun:stun.l.google.com:19302' },
+           { urls: 'stun:stun.cloudflare.com:3478' },
+           {
+diff --git a/src/app/settings/theme.ts b/src/app/settings/theme.ts
+index cd3e964..9894af8 100644
+--- a/src/app/settings/theme.ts
++++ b/src/app/settings/theme.ts
+@@ -7,7 +7,7 @@ export const APP_THEMES = ['dark', 'light', 'auto'] as const
+ export type AppTheme = (typeof APP_THEMES)[number]
+ 
+ export const THEME_STORAGE_KEY = 'open-pencil:theme'
+-export const DEFAULT_THEME: AppTheme = 'dark'
++export const DEFAULT_THEME: AppTheme = 'light'
+ 
+ /** The theme in effect; a stored value that is not a theme reads as the default dark. */
+ export function resolveAppTheme(setting: unknown, prefersDark: boolean): 'dark' | 'light' {
+diff --git a/src/app/shell/support/render.ts b/src/app/shell/support/render.ts
+index 9219bcb..85cabc2 100644
+--- a/src/app/shell/support/render.ts
++++ b/src/app/shell/support/render.ts
+@@ -40,7 +40,7 @@ export function renderSupportNotice(notice: SupportNotice, doc: Document = docum
+   container.setAttribute('role', 'alert')
+ 
+   const icon = doc.createElement('img')
+-  icon.src = '/brand/app-icon.svg'
++  icon.src = import.meta.env.BASE_URL + 'brand/app-icon.svg'
+   icon.alt = ''
+   icon.width = 40
+   icon.height = 40
+diff --git a/src/components/brand/BrandMark.vue b/src/components/brand/BrandMark.vue
+index 1361ad4..ecb0472 100644
+--- a/src/components/brand/BrandMark.vue
++++ b/src/components/brand/BrandMark.vue
+@@ -24,7 +24,7 @@ const sources = {
+ const source = computed(() => {
+   // The ivory tile owns its background and always uses the light palette.
+   const suffix = variant !== 'app-icon' && appearance === 'dark' ? '-dark' : ''
+-  return `/brand/${sources[variant]}${suffix}.svg`
++  return `${import.meta.env.BASE_URL}brand/${sources[variant]}${suffix}.svg`
+ })
+ </script>
+ 
+diff --git a/src/constants.ts b/src/constants.ts
+index a23b5b8..1ba4ed1 100644
+--- a/src/constants.ts
++++ b/src/constants.ts
+@@ -125,7 +125,7 @@ export function releaseNotesURL(version: string): string {
+ 
+ export function getShareURL(roomId: string): string {
+   const base = IS_TAURI || !IS_BROWSER ? WEB_APP_ORIGIN : window.location.origin
+-  return `${base}/rooms/${roomId}`
++  return `${base}/studio/#/rooms/${roomId}`
+ }
+ 
+ export const PEER_COLORS: Color[] = [
+diff --git a/src/router.ts b/src/router.ts
+index 3667a6e..ba26473 100644
+--- a/src/router.ts
++++ b/src/router.ts
+@@ -1,11 +1,11 @@
+-import { createRouter, createWebHistory } from 'vue-router'
++import { createRouter, createWebHashHistory } from 'vue-router'
+ 
+ import { homeLocation } from '@/app/home/location'
+ 
+ import WorkspaceView from './views/WorkspaceView.vue'
+ 
+ const router = createRouter({
+-  history: createWebHistory(),
++  history: createWebHashHistory(import.meta.env.BASE_URL),
+   routes: [
+     { path: '/', component: WorkspaceView },
+     {
+diff --git a/src/views/WorkspaceView.vue b/src/views/WorkspaceView.vue
+index 483e696..381f56a 100644
+--- a/src/views/WorkspaceView.vue
++++ b/src/views/WorkspaceView.vue
+@@ -2,26 +2,23 @@
+ import { invoke } from '@tauri-apps/api/core'
+ import { listen } from '@tauri-apps/api/event'
+ import { useHead } from '@unhead/vue'
+-import { whenever } from '@vueuse/core'
+ import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+ import { useRoute, useRouter } from 'vue-router'
+ 
+ import { errorMessage } from '@open-pencil/std/errors'
+ import { useI18n } from '@open-pencil/vue/i18n'
+ 
+-import {
+-  aiSetupDialogOpen,
+-  offerAISetupOnFirstRun
+-} from '@/app/ai/models/settings/onboarding/dialog'
+ import { exposeAutomationTestRequests } from '@/app/automation/bridge/test-hooks'
+ import { startMCPRuntime, stopMCPRuntime } from '@/app/automation/mcp/runtime'
+ import { startWebMCP } from '@/app/automation/webmcp/runtime'
+ import { exposeCollaborationActions } from '@/app/browser-bridge'
+-import { offerCampaignPrompt, startCampaignClock } from '@/app/campaigns'
+ import { openingCloudLink, shownEditorStore, versionPreviewKey } from '@/app/cloud/integration'
+ import { useJoinRoom } from '@/app/collab/join'
+ import { bindDesktopRoomLinks } from '@/app/collab/room/links'
+ import { COLLAB_KEY, useCollab } from '@/app/collab/use'
++import StudioBar from '@/openpage/StudioBar.vue'
++import { readDesign, finishDesign } from '@/openpage/studioTransfer'
++import { openFileInNewTab } from '@/app/tabs/open/file'
+ import { openDemoDocument } from '@/app/demo/document'
+ import type { PendingOpenFile } from '@/app/document/io/pending-open'
+ import { openPendingFiles } from '@/app/document/io/pending-open'
+@@ -48,7 +45,6 @@ import {
+ } from '@/app/tabs'
+ import { syncTabAddress } from '@/app/tabs/address'
+ import { isTauri } from '@/app/tauri/env'
+-import { offerUsageStatsPrompt, startSharing, usageStatsPrompt } from '@/app/telemetry'
+ import ColorSpaceBanner from '@/components/canvas/ColorSpaceBanner.vue'
+ import {
+   CloudBetaBanner,
+@@ -142,40 +138,7 @@ function openFirstTab(): Tab {
+   }
+ }
+ 
+-// A first visit to the demo link is a first run too; the welcome there skips the tour offer.
+-const welcomeShown =
+-  createdInitialTab && (route.path === '/' || route.meta.demo) && !appRuntimeConfig.test
+-    ? offerAISetupOnFirstRun({ inTour: route.meta.demo === true })
+-    : false
+-const sharingStarted = startSharing()
+-// Release builds show campaigns, such as the donation ask; development and test runs would only
+-// be interrupted.
+-const showsCampaigns = import.meta.env.PROD && !appRuntimeConfig.test
+-// One question per launch: a first run is asked about usage stats once the welcome closes, and
+-// a later launch about usage stats if still unanswered, otherwise shows a campaign that is due.
+-if (welcomeShown) {
+-  startCampaignClock()
+-  whenever(
+-    () => !aiSetupDialogOpen.value,
+-    async () => {
+-      await sharingStarted
+-      offerUsageStatsPrompt('welcome')
+-    },
+-    { once: true }
+-  )
+-} else {
+-  // Asked once the window shows what it opened, not over the loading screen.
+-  whenever(
+-    () => !openingCloudLink.value,
+-    async () => {
+-      await sharingStarted
+-      offerUsageStatsPrompt('prompt')
+-      if (showsCampaigns && !usageStatsPrompt.value) void offerCampaignPrompt()
+-    },
+-    { once: true, immediate: true }
+-  )
+-}
+-
++// The host opens a local workspace directly.
+ useHead({ title: route.meta.demo ? 'Demo' : undefined })
+ useKeyboard()
+ useEditorMenu()
+@@ -262,8 +225,20 @@ async function bindAssociatedFileOpen(): Promise<void> {
+ let stopWebMCP: (() => void) | undefined
+ 
+ onMounted(async () => {
++  const transfer = route.query.transfer
++  if (typeof transfer === 'string') {
++    try {
++      const item = await readDesign(transfer)
++      if (!item) throw new Error('This design copy has expired. Open the page in OpenPage and choose Edit as design again.')
++      const title = item.file.name.replace(/\.html$/i, '')
++      await openFileInNewTab(item.file, { webPage: { title, url: new URL('../', location.href).href, render: false,
++        viewport: { width: item.width, height: item.width === 390 ? 844 : 900 } } })
++      await router.replace({ path: route.path, query: { ...route.query, transfer: undefined } })
++      await finishDesign(transfer)
++    } catch (error) { toast.error(errorMessage(error)) }
++  }
+   stopWebMCP = startWebMCP(getActiveStore)
+-  await startMCPRuntime(getActiveStore)
++  if (isTauri() || import.meta.env.DEV) await startMCPRuntime(getActiveStore)
+ 
+   try {
+     await bindAssociatedFileOpen()
+@@ -303,6 +278,7 @@ onUnmounted(() => {
+ 
+ <template>
+   <div data-test-id="editor-root" class="flex h-screen w-screen flex-col">
++    <StudioBar :store="shown?.tab.kind === 'document' ? shown.tab.store : undefined" />
+     <FileApiBanner />
+     <ColorSpaceBanner />
+     <FontStatusBanner />
+diff --git a/vite.config.ts b/vite.config.ts
+index f37b581..0006c31 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -95,7 +95,7 @@ export default defineConfig(async ({ command, mode }) => {
+     appType: cloudSite ? 'mpa' : 'spa',
+     cacheDir: cloudSite ? 'node_modules/.vite-cloud' : undefined,
+     publicDir: metrics ? false : 'public',
+-    base: metrics ? '/admin/' : '/',
++    base: '/studio/',
+     build: {
+       // Syntax is lowered to the supported browser baseline; APIs are not polyfilled.
+       target: viteBuildTarget(),
+diff --git a/vite/pwa.ts b/vite/pwa.ts
+index 1633668..f984405 100644
+--- a/vite/pwa.ts
++++ b/vite/pwa.ts
+@@ -32,8 +32,8 @@ export function openPencilPwaPlugin() {
+       // Workbox follows `build.sourcemap` and would link a map the release then removes; the
+       // service worker's errors never reach error reports anyway.
+       sourcemap: false,
+-      globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico,ttf,webmanifest}'],
+-      navigateFallback: '/index.html',
++      globPatterns: ['**/*.{js,css,html,wasm,png,svg,ico,ttf,woff2,fig,webmanifest}'],
++      navigateFallback: '/studio/index.html',
+       navigateFallbackDenylist: NOT_EDITOR_PAGES,
+       globIgnores: ['assets/shiki/**'],
+       runtimeCaching: [
+@@ -45,21 +45,21 @@ export function openPencilPwaPlugin() {
+       ]
+     },
+     manifest: {
+-      name: 'OpenPencil',
+-      short_name: 'OpenPencil',
++      name: 'OpenPage Design Studio',
++      short_name: 'OpenPage Design Studio',
+       description: 'Open-source design editor',
+       display: 'standalone',
+       orientation: 'any',
+-      start_url: '/',
+-      scope: '/',
+-      theme_color: '#1e1e1e',
+-      background_color: '#1e1e1e',
++      start_url: '/studio/',
++      scope: '/studio/',
++      theme_color: '#fafafb',
++      background_color: '#fafafb',
+       categories: ['design', 'productivity'],
+       icons: [
+-        { src: '/brand/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+-        { src: '/brand/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
++        { src: '/studio/brand/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
++        { src: '/studio/brand/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+         {
+-          src: '/brand/pwa-maskable-512.png',
++          src: '/studio/brand/pwa-maskable-512.png',
+           sizes: '512x512',
+           type: 'image/png',
+           purpose: 'maskable'

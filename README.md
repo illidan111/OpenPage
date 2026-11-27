@@ -1,10 +1,8 @@
 # OpenPage
 
-OpenPage is a free, open-source visual builder for small websites. Edit supported sections, work with your own AI agent, and download the complete project.
+OpenPage 0.5.0 is a free, local-first workspace for interface design and website building. Design Studio opens and saves editable `.fig` files. The website builder ships with 15 templates and exports complete static sites.
 
-OpenPage **0.4.0-rc.1** is available for local use. The latest [acceptance report](docs/STATUS.md) includes the browser walkthrough, export checks and known limits.
-
-![OpenPage editor with the Design Festival example](docs/design/workspace-editor.jpg)
+![Ridge Notes in OpenPage Design Studio](docs/design/design-studio.jpg)
 
 ## Run locally
 
@@ -15,9 +13,21 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Build and inspect a production preview with `npm run build` and `npm run preview`. Run the Vitest suite with `npm run test`. Validate a project and sibling resources with `npm run validate -- path/to/site.json`. Recorded checks are in [docs/QA.md](docs/QA.md); current release status is in [docs/STATUS.md](docs/STATUS.md).
+Open the local URL printed by Vite. The design studio is at the same address under `/studio/`. Build and inspect a production preview with `npm run build` and `npm run preview`. Run the Vitest suite with `npm run test`. Validate a project and sibling resources with `npm run validate -- path/to/site.json`. Recorded checks are in [docs/QA.md](docs/QA.md); current release status is in [docs/STATUS.md](docs/STATUS.md).
 
-## What you can make
+## Design Studio
+
+Open **Design studio** from the gallery or navigate to `/studio/`. Choose **New design**, import a `.fig`, or try **Example · Ridge Notes**. The example contains two editable mobile screens, locally bundled photography and a working return trip. Use the layers panel, canvas tools and inspector for frames, paths, typography, components, instances, variables and auto layout. **Download .fig** saves an editable file you can reopen on another device.
+
+Select a layer inside a top-level frame, choose **Prototype**, pick a destination on the same page and save. **Present** starts at the selected frame, or the first frame on the page. **Download HTML** in the player embeds the rendered screens and accessible links in a standalone document. Send the HTML for review and the `.fig` for editing.
+
+Open any website template's preview and choose **Open in design studio**. The studio imports the selected page at the preview width, with text, layers and images. In an existing site, choose **Edit as design**. The website and the new design copy have separate editing histories.
+
+**Share** creates a live peer-to-peer room while participants have it open. Participants need access to the same deployment. A loopback link opens on the computer serving it. Teams can serve the build over HTTPS. For a private LAN, put your MQTT-over-WebSocket broker URL in the `openpage-mqtt` meta tag in `dist/studio/index.html` before the first visit. This selects the named broker and direct LAN ICE connectivity. The default internet configuration uses the studio engine's relay and ICE services.
+
+The studio includes [OpenPencil 0.17.0](https://github.com/open-pencil/open-pencil/tree/8524f1aa181aa7b28d8e5a3f5b3637b009af2d5f). Its local bundle, integration patch, license and build scripts live in `studio/`. Normal builds use the packaged runtime. To rebuild it from the pinned source, install Git, Python 3.11+, Node and Bun 1.4.4, then run `python studio/rebuild.py` and `npm run build`. Serve the production `dist/` at the origin root.
+
+## Website builder
 
 The documented project format supports eight section types—navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer—and three design presets: editorial, signal, and studio. It does not support arbitrary HTML, React, CSS, or JavaScript editing.
 

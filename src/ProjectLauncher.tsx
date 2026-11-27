@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, File, Folder, FolderOpen, Grid2X2, Layers, Plus, Search, Shapes, UserRound, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronRight, File, Folder, FolderOpen, Grid2X2, Layers, PenTool, Plus, Search, Shapes, UserRound, X } from 'lucide-react'
 import { previewTemplate, templates, type Template, type TemplateId } from './templates.ts'
 import festivalCover from '../examples/festival/assets/cover.jpg'
 import ridgeCover from '../examples/ridge/assets/cover.jpg'
@@ -68,8 +68,8 @@ function TemplateCard({ template, busy, cover, onPreview }: {
   </article>
 }
 
-export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen }: {
-  busy: boolean; projects: ProjectEntry[]; onStart: (id: TemplateId) => void; onImport: () => void; onOpen: (id: string) => void
+export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen, beforeDesign }: {
+  busy: boolean; beforeDesign: () => Promise<unknown>; projects: ProjectEntry[]; onStart: (id: TemplateId) => void; onImport: () => void; onOpen: (id: string) => void
 }) {
   const [saved, setSaved] = useState(false)
   const [category, setCategory] = useState<Category>()
@@ -86,6 +86,7 @@ export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen }: {
     <nav className="catalog-rail" aria-label="Workspace">
       <h2>Workspace</h2>
       <div className="rail-destinations">
+        <a className="studio-link" href="./studio/"><PenTool/>Design studio</a>
         <button aria-pressed={!saved && !category} onClick={() => browse()}><Grid2X2 />All templates</button>
         <button aria-pressed={saved} onClick={() => { setSaved(true); setQuery('') }}><Folder />Saved projects</button>
       </div>
@@ -117,6 +118,6 @@ export function ProjectLauncher({ busy, projects, onStart, onImport, onOpen }: {
             onPreview={(template,bundle)=>setPreview({template,bundle})}/>)}</div></> :
         <div className="catalog-empty"><Layers size={22}/><h3>No matching templates</h3><button className="secondary" onClick={()=>browse()}>Show all templates</button></div>}
     </section>
-    {preview && <TemplatePreview {...preview} busy={busy} onClose={()=>setPreview(undefined)} onUse={()=>onStart(preview.template.id)}/>}
+    {preview && <TemplatePreview {...preview} beforeDesign={beforeDesign} busy={busy} onClose={()=>setPreview(undefined)} onUse={()=>onStart(preview.template.id)}/>}
   </div>
 }

@@ -12,3 +12,5 @@ No third-party stock-photo license or attribution was used. The images are AI-ge
 Nine additional locally packaged JPEG covers were created with the built-in image generator for the festival, lattice, type, clay, table, stage, ridge, wave and mira templates. The three typographic templates verse, margin and atlas use no external imagery.
 
 The built-in image generator produced the two workspace design references and the nine-tile art sheet using the [saved design prompts](design/WORKSPACE_PROMPTS.md). The editor and catalog screenshots show the actual application.
+
+Ridge Notes in Design Studio reuses the locally generated Ridge Notes cover as an editable image fill on both screens. The studio, catalog and website editor screenshots in the 0.5.0 report were captured from the running software.

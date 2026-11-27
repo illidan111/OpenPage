@@ -1,6 +1,12 @@
 # Known limitations
 
-OpenPage is a local-first, versioned section editor. These limitations apply to the v1 scope; they are not promises that future support is planned.
+## Design Studio
+
+The studio supports local files and live peer rooms. Figma organization permissions, hosted version history and Figma's plugin marketplace are outside this distribution. The prototype editor handles simple on-click navigation between frames on one page. Complex Figma interactions such as conditional logic, overlays and Smart Animate need separate review. HTML presentations embed raster screen captures with links. Fonts, browser text metrics and complex imported files can render differently in different editors. The site-to-design conversion runs in one direction. See the [upstream compatibility matrix](https://openpencil.dev/reference/figma-compatibility) and the [OpenPage acceptance report](STATUS.md).
+
+## Website project format
+
+The following constraints apply to editable website projects.
 
 - The editor shows three panels on a wide screen. Narrow screens use a Layers, Canvas and Properties switcher. Basic editing was checked at a 390 px browser viewport. Physical phone and tablet input still need device testing.
 - The supported project format is `site.json` version 1 with a bounded model of up to eight pages and 60 sections per page. Pages imported through `site.json` can be edited, but there is no UI for creating or deleting pages.

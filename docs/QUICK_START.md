@@ -4,10 +4,12 @@ This guide is for using OpenPage after the app is open in your browser. For a so
 
 ## Choose a starting point
 
-On the launch screen, choose one of three paths:
+For freeform design, open **Design studio**. Choose **Example · Ridge Notes** and **Present** to try a two-screen prototype. Choose **Open .fig** to work on your own file. **Download .fig** saves an editable copy. Select a layer and use **Prototype** to edit its destination.
+
+For a website, use the launch screen.
 
 - **Start blank** opens an empty page.
-- **All templates** lists 15 sites. Filter by category, or search by name or purpose. Select a card to preview it and choose **Use this template**. Previewing or cancelling does not create or save a project.
+- **All templates** lists 15 sites. Filter by category, or search by name or purpose. Select a card to preview it and choose **Use this template**. Choose **Open in design studio** to use its desktop or mobile layout as a freeform design. Previewing or cancelling does not create or save a project.
 - **Open project** imports a project ZIP or a `site.json` file.
 
 A saved project still opens from this browser. Use **Projects & templates** to browse the gallery or choose **Saved projects**. The optional editor tip is **Add a section → Edit the content → Download your site**. The compact About page is available at `?view=about`; choose **Open editor** to return.
