@@ -3,8 +3,11 @@ import { checkBundle } from './validate.ts'
 
 export type ProjectEntry = { id: string; name: string; updated: number }
 type Stored = ProjectEntry & { bundle: Bundle }
-type Guard = { id: string; revision: number; owner?: string }
-export type WriteSession = { id: string; owner: string; revision: number | null }
+const lockMarker = 'web-lock-v1'
+type Guard = { id: string; revision: number; owner?: string; liveness?: typeof lockMarker }
+type OwnerWitness = { held: () => boolean; release: () => Promise<void>; lost: Promise<void> }
+type LockSource = Pick<LockManager, 'request'>
+export type WriteSession = { id: string; owner: string; revision: number | null; witness?: OwnerWitness }
 
 export class ProjectConflict extends Error {
   constructor() {
@@ -22,10 +25,65 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 
 function completed(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
+    let requestError: DOMException | null | undefined
     transaction.oncomplete = () => resolve()
-    transaction.onabort = () => reject(transaction.error ?? new Error('Storage transaction was aborted.'))
-    transaction.onerror = () => reject(transaction.error)
+    transaction.onabort = () => reject(transaction.error ?? requestError ?? new Error('Storage transaction was aborted.'))
+    transaction.onerror = (event) => {
+      const target = event.target
+      if (target && 'error' in target) requestError = (target as IDBRequest).error
+    }
   })
+}
+
+function browserLocks(): LockSource | undefined {
+  try { return typeof window === 'undefined' ? undefined : window.navigator.locks } catch { return undefined }
+}
+
+function holdOwnerLock(owner: string, locks: LockSource | null | undefined): Promise<OwnerWitness | undefined> {
+  if (!locks) return Promise.resolve(undefined)
+  return new Promise((resolve) => {
+    let active = false
+    let signalLost: () => void
+    let signalReleased: () => void
+    const lost = new Promise<void>((notify) => { signalLost = notify })
+    const released = new Promise<void>((notify) => { signalReleased = notify })
+    const stopped = () => {
+      if (active) signalLost()
+      active = false
+      signalReleased()
+      resolve(undefined)
+    }
+    try {
+      void locks.request('openpage-owner:' + owner, { ifAvailable: true }, (lock) => {
+        if (!lock) { resolve(undefined); return }
+        active = true
+        return new Promise<void>((release) => {
+          resolve({
+            held: () => active,
+            release() { active = false; release(); return released },
+            lost,
+          })
+        })
+      }).then(stopped, stopped)
+    } catch {
+      stopped()
+    }
+  })
+}
+
+export async function startWriteSession(id: string, owner: string, locks: LockSource | null | undefined = browserLocks()): Promise<WriteSession> {
+  return { id, owner, revision: null, witness: await holdOwnerLock(owner, locks) }
+}
+
+function readGuard(db: IDBDatabase, id: string): Promise<Guard | undefined> {
+  return requestResult(db.transaction('projectGuards').objectStore('projectGuards').get(id))
+}
+
+function writeGuard(transaction: IDBTransaction, session: WriteSession, revision: number) {
+  if (session.witness && !session.witness.held()) throw new ProjectConflict()
+  transaction.objectStore('projectGuards').put({
+    id: session.id, owner: session.owner, revision, ...(session.witness ? { liveness: lockMarker } : {}),
+  } satisfies Guard)
 }
 
 export async function openStorage(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
@@ -94,44 +152,79 @@ async function guarded<T>(
 }
 
 export async function claimProject(
-  db: IDBDatabase, id: string, owner: string, takeOver = false,
+  db: IDBDatabase, id: string, owner: string, takeOver = false, locks: LockSource | null | undefined = browserLocks(), signal?: AbortSignal,
 ): Promise<{ bundle: Bundle; session?: WriteSession } | undefined> {
-  const claim = await guarded(db, id, ['projects', 'settings'], 'bundle', (transaction, guard, data) => {
-    const stored = data as Stored | undefined
-    if (!stored) return undefined
-    if (guard?.owner && guard.owner !== owner && !takeOver) return { bundle: stored.bundle }
-    const revision = guard?.revision ?? 0
-    transaction.objectStore('projectGuards').put({ id, owner, revision })
-    transaction.objectStore('settings').put(id, 'active')
-    return { bundle: stored.bundle, session: { id, owner, revision } }
-  })
-  if (!claim) return undefined
+  if (signal?.aborted) return undefined
+  const candidate = await startWriteSession(id, owner, locks)
+  let probe: OwnerWitness | undefined
+  let claimed = false
+  const cancel = () => { void candidate.witness?.release(); void probe?.release() }
+  signal?.addEventListener('abort', cancel, { once: true })
   try {
-    await checkBundle(claim.bundle)
+    if (signal?.aborted) return undefined
+    // A probe is evidence only for the exact marked guard observed before the claim.
+    const observed = !takeOver && candidate.witness?.held() ? await readGuard(db, id) : undefined
+    if (observed?.liveness === lockMarker && observed.owner && observed.owner !== owner) {
+      probe = await holdOwnerLock(observed.owner, locks)
+    }
+    if (signal?.aborted) return undefined
+    const claim = await guarded(db, id, ['projects', 'settings'], 'bundle', (transaction, guard, data) => {
+      if (signal?.aborted) return undefined
+      const stored = data as Stored | undefined
+      if (!stored) return undefined
+      const orphaned = probe?.held() && guard?.owner === observed?.owner
+        && guard?.revision === observed?.revision && guard?.liveness === lockMarker
+      if (guard?.owner && guard.owner !== owner && !takeOver && !orphaned) return { bundle: stored.bundle }
+      const revision = guard?.revision ?? 0
+      writeGuard(transaction, candidate, revision)
+      transaction.objectStore('settings').put(id, 'active')
+      return { bundle: stored.bundle, session: { ...candidate, revision } }
+    })
+    if (!claim) return undefined
+    claimed = Boolean(claim.session)
+    try {
+      await checkBundle(claim.bundle)
+    } catch (error) {
+      if (claim.session) await releaseProject(db, claim.session).catch(() => {})
+      throw error
+    }
+    if (signal?.aborted) {
+      if (claim.session) await releaseProject(db, claim.session).catch(() => {})
+      return undefined
+    }
     return claim
-  } catch (error) {
-    if (claim.session) await releaseProject(db, claim.session).catch(() => {})
-    throw error
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+    await Promise.all([probe?.release(), !claimed ? candidate.witness?.release() : undefined])
   }
 }
 
+export function releaseOnPageHide(db: IDBDatabase, session: WriteSession, persisted: boolean, hasUnsaved: boolean): Promise<void> | undefined {
+  if (!persisted && !hasUnsaved) return releaseProject(db, session)
+}
+
 export async function ownsProject(db: IDBDatabase, session: WriteSession): Promise<boolean> {
+  if (session.witness && !session.witness.held()) return false
   if (session.revision === null) return true
-  const guard: Guard | undefined = await requestResult(db.transaction('projectGuards').objectStore('projectGuards').get(session.id))
+  const guard = await readGuard(db, session.id)
   return guard?.owner === session.owner
 }
 
 export async function releaseProject(db: IDBDatabase, session: WriteSession): Promise<void> {
-  await guarded(db, session.id, [], 'none', (transaction, guard) => {
-    if (guard?.owner === session.owner) {
-      transaction.objectStore('projectGuards').put({ id: guard.id, revision: guard.revision })
-    }
-  })
+  try {
+    await guarded(db, session.id, [], 'none', (transaction, guard) => {
+      if (guard?.owner === session.owner) {
+        transaction.objectStore('projectGuards').put({ id: guard.id, revision: guard.revision })
+      }
+    })
+  } finally {
+    await session.witness?.release()
+  }
 }
 
 export async function saveProject(db: IDBDatabase, bundle: Bundle, session: WriteSession): Promise<ProjectEntry> {
   const { id, name } = bundle.project
-  if (session.id !== id) throw new ProjectConflict()
+  if (session.id !== id || (session.witness && !session.witness.held())) throw new ProjectConflict()
   const entry = { id, name, updated: Date.now() }
   const files = new Map<string, Blob>()
   for (const asset of bundle.project.assets) {
@@ -147,7 +240,7 @@ export async function saveProject(db: IDBDatabase, bundle: Bundle, session: Writ
     transaction.objectStore('projects').put({ ...entry, bundle: { project: bundle.project, files } })
     transaction.objectStore('index').put(entry)
     transaction.objectStore('settings').put(id, 'active')
-    transaction.objectStore('projectGuards').put({ id, owner: session.owner, revision: next })
+    writeGuard(transaction, session, next)
     return next
   })
   session.revision = revision

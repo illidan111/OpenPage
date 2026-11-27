@@ -27,7 +27,7 @@ export function SectionLibrary({ theme, selected, empty, onClose, onAdd }: {
           <option value="end">End of page</option>
         </>}
       </select></label>
-      <div className="library-categories" aria-label="Section category">
+      <div className="library-categories" role="group" aria-label="Section category">
         {categories.map((item, index) => <button key={item.label} className={index === category ? 'primary' : 'secondary'}
           aria-pressed={index === category} onClick={() => setCategory(index)}>{item.label}</button>)}
       </div>

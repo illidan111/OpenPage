@@ -21,7 +21,10 @@ function TemplateCard({ template, loaded, busy, onPreview, onUse }: {
     : '', [bundle, urls])
   return <article className="template-card">
     {html ? <VisualPreview html={html} kind="template" /> :
-      <div className="visual-preview template-miniature preview-placeholder">{loaded?.error ?? 'Loading preview…'}</div>}
+      <div className="visual-preview template-miniature preview-placeholder">
+        {!loaded?.error && 'Loading preview…'}
+        <span role="status">{loaded?.error}</span>
+      </div>}
     <div className="template-card-info">
       <div><h3>{template.name}</h3><p>{template.description}</p></div>
       <div className="template-card-actions">
@@ -44,7 +47,7 @@ function TemplatePreview({ template, bundle, busy, onClose, onUse }: {
     footer={<button className="primary" disabled={busy} onClick={onUse}>Use this template</button>}>
     <div className="template-preview-controls">
       <span>Read-only template preview</span>
-      <div className="device-switch" aria-label="Preview viewport">
+      <div className="device-switch" role="group" aria-label="Preview viewport">
         <button aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={16} /> Desktop</button>
         <button aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={16} /> Mobile</button>
       </div>

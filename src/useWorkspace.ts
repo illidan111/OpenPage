@@ -3,7 +3,7 @@ import { currentBundle, record, redo, startHistory, undo, type History } from '.
 import { limits, newId, referencedAssets, type Bundle, type Project } from './model.ts'
 import { createSaveQueue, flushLatest } from './saveQueue.ts'
 import {
-  claimProject, currentProjectId, listProjects, openStorage, ownsProject, ProjectConflict, releaseProject, saveProject,
+  claimProject, currentProjectId, listProjects, openStorage, ownsProject, ProjectConflict, releaseOnPageHide, releaseProject, saveProject, startWriteSession,
   type ProjectEntry, type WriteSession,
 } from './storage.ts'
 import { projectFrom, serializeProject } from './validate.ts'
@@ -18,6 +18,7 @@ export function useWorkspace(prepareSwitch: () => boolean) {
   const [status, setStatus] = useState<'loading' | 'idle' | 'saving' | 'saved' | 'error'>('loading')
   const [access, setAccess] = useState<'editable' | 'readonly' | 'conflict'>('editable')
   const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
+  const saveWarning = useRef<{ kind: 'error'; text: string } | undefined>(undefined)
   const db = useRef<IDBDatabase | undefined>(undefined)
   const live = useRef<History | null>(null)
   const session = useRef<WriteSession | undefined>(undefined)
@@ -43,15 +44,18 @@ export function useWorkspace(prepareSwitch: () => boolean) {
     // An already-started text edit still belongs to this local snapshot.
     prepareSwitch()
     setMode('conflict')
+    void queue.settled().then(() => active.witness?.release())
     setNotice({ kind: 'error', text: 'This tab lost editing access. Your local changes are still here. Download a backup or work on a copy to keep them.' })
   }
 
   function showSaved(bundle: Bundle, writer?: WriteSession) {
+    if (session.current !== writer) void session.current?.witness?.release()
     session.current = writer
     setMode(writer ? 'editable' : 'readonly')
     queue.markStored(bundle.project)
     setStatus('saved')
     publish(startHistory(bundle))
+    if (writer?.witness) void writer.witness.lost.then(() => conflict(writer))
   }
 
   async function persist(bundle: Bundle): Promise<void> {
@@ -59,43 +63,66 @@ export function useWorkspace(prepareSwitch: () => boolean) {
     if (!writer || writer.id !== bundle.project.id || accessLive.current !== 'editable') return
     try {
       await queue.enqueue({ ...bundle, session: writer })
-      if (session.current === writer && live.current?.present === bundle.project && queue.isStored(bundle.project)) setStatus('saved')
+      if (session.current === writer && live.current?.present === bundle.project && queue.isStored(bundle.project)) {
+        setStatus('saved')
+        const warning = saveWarning.current
+        saveWarning.current = undefined
+        if (warning) setNotice((current) => current === warning ? null : current)
+      }
     } catch (error) {
       if (error instanceof ProjectConflict) {
         conflict(writer)
         throw error
       }
-      const description = 'Local save failed. Use Download project to keep a backup. ' + message(error)
+      const description = error instanceof Error && error.name === 'QuotaExceededError'
+        ? 'Browser storage is full. Download project to keep a backup, then free space and use Retry save.'
+        : 'Local save failed. Use Download project to keep a backup. ' + message(error)
       if (session.current === writer && live.current?.present === bundle.project) {
         setStatus('error')
-        setNotice({ kind: 'error', text: description })
+        const warning = { kind: 'error' as const, text: description }
+        saveWarning.current = warning
+        setNotice(warning)
       }
       throw new Error(description, { cause: error })
     }
   }
 
   useEffect(() => {
-    let active = true
+    const restoration = new AbortController()
+    let connection: IDBDatabase | undefined
     async function restore() {
       try {
         const storage = await openStorage()
-        if (!active) { storage.close(); return }
+        if (restoration.signal.aborted) { storage.close(); return }
+        connection = storage
         db.current = storage
-        setProjects(await listProjects(storage))
+        const entries = await listProjects(storage)
+        if (restoration.signal.aborted) return
+        setProjects(entries)
         const id = await currentProjectId(storage)
-        const found = id ? await claimProject(storage, id, newId('writer')) : undefined
-        if (!active) {
+        const found = id ? await claimProject(storage, id, newId('writer'), false, undefined, restoration.signal) : undefined
+        if (restoration.signal.aborted) {
           if (found?.session) await releaseProject(storage, found.session).catch(() => {})
           return
         }
         if (found) { showSaved(found.bundle, found.session); return }
       } catch (error) {
-        if (active) setNotice({ kind: 'error', text: 'Could not restore local projects. ' + message(error) })
+        if (!restoration.signal.aborted) setNotice({ kind: 'error', text: 'Could not restore local projects. ' + message(error) })
       }
-      if (active) setStatus('idle')
+      if (!restoration.signal.aborted) setStatus('idle')
     }
-    void restore()
-    return () => { active = false; db.current?.close() }
+    const restored = restore()
+    return () => {
+      restoration.abort()
+      if (db.current === connection) db.current = undefined
+      const writer = session.current
+      session.current = undefined
+      void Promise.all([restored, queue.settled()]).then(async () => {
+        if (connection && writer) await releaseProject(connection, writer).catch(() => {})
+        else await writer?.witness?.release()
+        connection?.close()
+      })
+    }
   }, [])
 
   useEffect(() => {
@@ -120,7 +147,12 @@ export function useWorkspace(prepareSwitch: () => boolean) {
     function release(event: PageTransitionEvent) {
       const writer = session.current
       const storage = db.current
-      if (!event.persisted && writer && storage && !hasUnsaved()) void releaseProject(storage, writer).catch(() => {})
+      if (!writer || !storage) return
+      const releasing = releaseOnPageHide(storage, writer, event.persisted, hasUnsaved())
+      if (releasing) {
+        session.current = undefined
+        void releasing.catch(() => {})
+      }
     }
     function recheckWhenVisible() {
       if (document.visibilityState === 'visible') recheck()
@@ -179,8 +211,11 @@ export function useWorkspace(prepareSwitch: () => boolean) {
   }
 
   async function releaseCurrent() {
+    await queue.settled()
     const writer = session.current
+    session.current = undefined
     if (db.current && writer) await releaseProject(db.current, writer).catch(() => {})
+    else await writer?.witness?.release()
   }
 
   async function replace(bundle: Bundle, mode: 'new' | 'import', recovering = false) {
@@ -199,8 +234,10 @@ export function useWorkspace(prepareSwitch: () => boolean) {
       await flush(prepareSwitch)
     }
     await releaseCurrent()
-    session.current = { id: bundle.project.id, owner: newId('writer'), revision: null }
+    const writer = await startWriteSession(bundle.project.id, newId('writer'))
+    session.current = writer
     setMode('editable')
+    if (writer.witness) void writer.witness.lost.then(() => conflict(writer))
     setStatus('saving')
     publish(startHistory(bundle))
     await persist(bundle).catch(() => {})
