@@ -239,3 +239,7 @@
 .editor .catalog-search input[type=search]:not([type=checkbox]):not([type=radio]) {background:transparent}
 @media(min-width:901px) {.cover-card {min-height:190px}.cover-art {aspect-ratio:1.1}}
 @media(max-width:760px) {.studio-link {flex-shrink:0;min-height:30px;padding:3px 9px}}
+
+.page-tools,.page-manage-row,.page-manage-actions,.page-filename{display:flex;align-items:center;gap:8px}
+.page-tools{min-width:0}.page-tools select{max-width:min(32vw,220px)}.page-tools>button{border:0;background:transparent;border-radius:5px;color:inherit;line-height:1;padding:5px;letter-spacing:1px;cursor:pointer}.page-tools>button:hover{background:#e7e7eb}
+.page-manager form{display:grid;gap:14px}.page-manage-row{align-items:end}.page-manage-row label,.page-filename input{flex:1;min-width:0}.page-filename span{color:#67676d}.page-manage-actions .primary{margin-left:auto}.page-manager [role=alert]{color:#9b2230}

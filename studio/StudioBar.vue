@@ -5,11 +5,32 @@ import { useI18n } from '@open-pencil/vue/i18n'
 import { openFileInNewTab } from '@/app/tabs/open/file'
 import { toast } from '@/app/shell/ui'
 import { prototypeHTML, type Slide } from './prototypeFile'
-import { containingScreen, destination, fields, hotspots, screens, transition, value } from './flow'
-import { defaultMotion, motion, type Motion } from './nativeNavigation'
+import {
+  action,
+  overlay,
+  containingScreen,
+  destination,
+  fields,
+  hotspots,
+  screens,
+  transition,
+  value
+} from './flow'
+import {
+  defaultMotion,
+  defaultOverlay,
+  placements,
+  motion,
+  type Motion,
+  type ClickAction,
+  type Overlay
+} from './nativeNavigation'
 import { motionFrames } from './motionFrames'
 import { playTransition } from './playback.js'
+import { mountOverlay } from './overlayPlayer.js'
 import PluginPanel from './PluginPanel.vue'
+import { primaryScreens } from './screenOrder'
+import VersionPanel from './VersionPanel.vue'
 
 const props = defineProps<{ store?: EditorStore }>()
 const { locale } = useI18n()
@@ -91,9 +112,18 @@ async function exportPrototype() {
         reader.readAsDataURL(new Blob([png], { type: 'image/png' }))
       })
       const links = hotspots(store.graph, frame, frames)
-      slides.push({ id: frame.id, name: frame.name, image, links })
+      slides.push({
+        id: frame.id,
+        name: frame.name,
+        startsFlow: !!frame.source.fig.rawNodeFields.prototypeStartingPoint,
+        width: frame.width,
+        height: frame.height,
+        overlay: overlay(frame),
+        image,
+        links
+      })
       for (const link of links) {
-        if (link.motion.mode !== 'smart') continue
+        if (link.action !== 'navigate' || link.motion.mode !== 'smart') continue
         const key = JSON.stringify([frame.id, link.target, link.motion.duration])
         const target = frames.find((f) => f.id === link.target)
         if (target && !sequences[key])
@@ -109,7 +139,9 @@ async function exportPrototype() {
       task.signal.throwIfAborted()
     }
     download(
-      new Blob([prototypeHTML(store.state.documentName, slides, sequences)], { type: 'text/html' }),
+      new Blob([prototypeHTML(store.state.documentName, slides, sequences, startId.value)], {
+        type: 'text/html'
+      }),
       store.state.documentName + '.html'
     )
   } catch (error) {
@@ -127,10 +159,36 @@ const rendered = new Map<string, string[]>()
 const options = ref<HTMLDialogElement>()
 const player = ref<HTMLDialogElement>()
 const active = ref('')
+const startId = ref('')
+const sequence = ref<string[]>([])
+const screenChoices = computed(() =>
+  sequence.value.map((id) => roots.value.find((n) => n.id === id)).filter((n) => n !== undefined)
+)
 const trail = ref<string[]>([])
 const picture = ref('')
 const error = ref('')
 const targetId = ref('')
+const kind = ref<ClickAction>('navigate')
+const overlaySettings = ref<Overlay>(structuredClone(defaultOverlay))
+const needsTarget = computed(() => kind.value === 'navigate' || kind.value === 'overlay')
+const placementNames = {
+  CENTER: ['Center', 'По центру'],
+  TOP_LEFT: ['Top left', 'Сверху слева'],
+  TOP_CENTER: ['Top center', 'Сверху по центру'],
+  TOP_RIGHT: ['Top right', 'Сверху справа'],
+  BOTTOM_LEFT: ['Bottom left', 'Снизу слева'],
+  BOTTOM_CENTER: ['Bottom center', 'Снизу по центру'],
+  BOTTOM_RIGHT: ['Bottom right', 'Снизу справа']
+}
+function chooseTarget() {
+  const target = roots.value.find((n) => n.id === targetId.value)
+  if (target) overlaySettings.value = overlay(target, true)
+}
+function changeKind() {
+  if (kind.value === 'overlay' && settings.value.mode === 'smart')
+    settings.value = { ...defaultMotion, mode: 'dissolve' }
+  chooseTarget()
+}
 
 const roots = computed(() => {
   const store = props.store
@@ -154,25 +212,39 @@ const currentRoot = computed(
 function edit() {
   targetId.value = selected.value ? (destination(selected.value, roots.value)?.id ?? '') : ''
   settings.value = selected.value ? transition(selected.value) : { ...defaultMotion }
+  kind.value = selected.value ? action(selected.value) : 'navigate'
+  chooseTarget()
   options.value?.showModal()
 }
 function apply() {
   const source = selected.value,
     store = props.store
   if (!source || !store) return
-  const target = roots.value.find((node) => node.id === targetId.value)
+  const target = needsTarget.value ? roots.value.find((node) => node.id === targetId.value) : undefined
   store.recordEdit({ label: 'Set prototype link', ownStep: true }, () => {
     let id = target && value(target, 'screen')
     if (target && (!id || roots.value.find((other) => value(other, 'screen') === id)?.id !== target.id)) {
       id = crypto.randomUUID()
       store.graph.updateNode(target.id, { pluginData: fields(target, 'screen', id) })
     }
+    if (target && kind.value === 'overlay')
+      store.graph.updateNode(target.id, {
+        pluginData: fields(target, 'overlay', JSON.stringify(overlaySettings.value))
+      })
     const data = fields(source, 'target', id || 'none').filter(
-      (e) => e.pluginId !== 'openpage-studio' || e.key !== 'motion'
+      (e) => e.pluginId !== 'openpage-studio' || !['motion', 'action'].includes(e.key)
     )
-    if (target) data.push({
-      pluginId: 'openpage-studio', key: 'motion', value: JSON.stringify(motion(settings.value))
+    data.push({
+      pluginId: 'openpage-studio',
+      key: 'action',
+      value: needsTarget.value && !target ? 'navigate' : kind.value
     })
+    if (target)
+      data.push({
+        pluginId: 'openpage-studio',
+        key: 'motion',
+        value: JSON.stringify(motion(settings.value))
+      })
     store.graph.updateNode(source.id, { pluginData: data })
   })
   store.requestRender()
@@ -182,10 +254,76 @@ function release() {
   if (picture.value) URL.revokeObjectURL(picture.value)
   picture.value = ''
 }
+const openOverlays: { id: string; close: () => void }[] = []
+let overlayRequest = 0
+function dismissOverlays() {
+  overlayRequest++
+  while (openOverlays.length) openOverlays.at(-1)!.close()
+}
+async function follow(link: ReturnType<typeof hotspots>[number]) {
+  if (link.action === 'back' || link.action === 'close') {
+    overlayRequest++
+    if (openOverlays.length) openOverlays.at(-1)!.close()
+    else if (link.action === 'back') back()
+    return
+  }
+  if (link.action !== 'overlay') {
+    void show(link.target, true, openOverlays.length ? defaultMotion : link.motion)
+    return
+  }
+  const store = props.store,
+    target = roots.value.find((n) => n.id === link.target),
+    anchor = stage.value?.querySelector('img'),
+    base = screen.value
+  if (!store || !target || !base || !anchor || openOverlays.some((o) => o.id === target.id)) return
+  const ticket = ++overlayRequest
+  try {
+    const bytes = await store.renderExportImage(
+      [target.id],
+      Math.min(2, 1920 / Math.max(target.width, target.height, 1)),
+      'PNG',
+      store.state.currentPageId,
+      { useAbsoluteBounds: true }
+    )
+    if (ticket !== overlayRequest || !player.value?.open) return
+    if (!bytes) throw Error(tr('Could not render overlay.', 'Не удалось отобразить окно.'))
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))
+    const entry = { id: target.id, close: () => {} }
+    try {
+      entry.close = mountOverlay(
+        anchor,
+        base.width,
+        {
+          image: url,
+          name: target.name,
+          width: target.width,
+          height: target.height,
+          links: hotspots(store.graph, target, roots.value),
+          overlay: overlay(target),
+          motion: link.motion
+        },
+        follow,
+        () => {
+          overlayRequest++
+          const i = openOverlays.indexOf(entry)
+          if (i >= 0) openOverlays.splice(i, 1)
+          URL.revokeObjectURL(url)
+        }
+      )
+      openOverlays.push(entry)
+    } catch (e) {
+      URL.revokeObjectURL(url)
+      throw e
+    }
+  } catch (e) {
+    if (ticket === overlayRequest) toast.error(String(e))
+  }
+}
 async function show(id: string, remember = true, style: Motion = defaultMotion) {
   const store = props.store,
     frame = roots.value.find((node) => node.id === id)
   if (!store || !frame) return
+  dismissOverlays()
   playing?.abort()
   const task = new AbortController()
   playing = task
@@ -240,7 +378,17 @@ async function show(id: string, remember = true, style: Motion = defaultMotion) 
   }
 }
 function present() {
-  const first = currentRoot.value ?? roots.value[0]
+  const graph = props.store?.graph
+  if (!graph) return
+  const entries = roots.value.map((n) => ({
+    id: n.id,
+    startsFlow: !!n.source.fig.rawNodeFields.prototypeStartingPoint,
+    links: hotspots(graph, n, roots.value)
+  }))
+  sequence.value = primaryScreens(entries).map((n) => n.id)
+  const chosen = currentRoot.value?.id
+  startId.value = chosen && sequence.value.includes(chosen) ? chosen : (sequence.value[0] ?? '')
+  const first = roots.value.find((n) => n.id === startId.value)
   if (!first) {
     edit()
     return
@@ -250,6 +398,7 @@ function present() {
   void show(first.id, false)
 }
 function stop() {
+  dismissOverlays()
   playing?.abort()
   exportTask?.abort()
   rendered.clear()
@@ -293,13 +442,27 @@ onBeforeUnmount(stop)
       </button>
     </div>
   </header>
+  <VersionPanel :ru="locale.startsWith('ru')" />
   <dialog ref="options" class="op-dialog" :aria-label="tr('Prototype', 'Прототип')" @keydown.stop>
     <h2>{{ tr('Prototype', 'Прототип') }}</h2>
-    <template v-if="selected && currentRoot && roots.length > 1">
+    <template v-if="selected && currentRoot">
       <p>{{ selected.name }}</p>
       <label
-        >{{ tr('On click, go to', 'По нажатию перейти к')
-        }}<select v-model="targetId" :aria-label="tr('On click, go to', 'По нажатию перейти к')">
+        >{{ tr('On click', 'По нажатию')
+        }}<select v-model="kind" :aria-label="tr('On click', 'По нажатию')" @change="changeKind">
+          <option value="navigate">{{ tr('Navigate to screen', 'Перейти к экрану') }}</option>
+          <option value="overlay">{{ tr('Open overlay', 'Открыть поверх экрана') }}</option>
+          <option value="close">{{ tr('Close overlay', 'Закрыть окно') }}</option>
+          <option value="back">{{ tr('Go back', 'Вернуться назад') }}</option>
+        </select></label
+      >
+      <label v-if="needsTarget"
+        >{{ tr('Destination', 'Экран назначения')
+        }}<select
+          v-model="targetId"
+          @change="chooseTarget"
+          :aria-label="tr('On click, go to', 'По нажатию перейти к')"
+        >
           <option value="">{{ tr('No destination', 'Без перехода') }}</option>
           <option
             v-for="node in roots.filter((n) => n.id !== currentRoot?.id)"
@@ -310,12 +473,33 @@ onBeforeUnmount(stop)
           </option>
         </select></label
       >
-      <div v-if="targetId" class="op-motion">
+      <div v-if="kind === 'overlay' && targetId" class="op-overlay-options">
+        <label
+          >{{ tr('Position', 'Положение')
+          }}<select v-model="overlaySettings.position" :aria-label="tr('Position', 'Положение')">
+            <option v-for="key in placements" :key="key" :value="key">
+              {{ tr(placementNames[key][0], placementNames[key][1]) }}
+            </option>
+          </select></label
+        >
+        <label
+          ><input type="checkbox" v-model="overlaySettings.dismiss" />{{
+            tr('Close on outside click', 'Закрывать нажатием снаружи')
+          }}</label
+        >
+        <label
+          >{{ tr('Backdrop opacity', 'Затемнение фона')
+          }}<input type="range" v-model.number="overlaySettings.color.a" min="0" max="1" step="0.01"
+        /></label>
+      </div>
+      <div v-if="needsTarget && targetId" class="op-motion">
         <label
           >{{ tr('Transition', 'Переход')
           }}<select v-model="settings.mode" :aria-label="tr('Transition', 'Переход')">
             <option value="instant">{{ tr('Instant', 'Мгновенно') }}</option>
-            <option value="smart">Smart Animate</option>
+            <option v-if="kind !== 'overlay' || settings.mode === 'smart'" value="smart">
+              Smart Animate
+            </option>
             <option value="dissolve">{{ tr('Dissolve', 'Растворение') }}</option>
             <option value="push">{{ tr('Push', 'Сдвиг') }}</option>
           </select></label
@@ -367,7 +551,9 @@ onBeforeUnmount(stop)
         :value="active"
         @change="show(($event.target as HTMLSelectElement).value)"
       >
-        <option v-for="frame in roots" :key="frame.id" :value="frame.id">{{ frame.name }}</option></select
+        <option v-for="frame in screenChoices" :key="frame.id" :value="frame.id">
+          {{ frame.name }}
+        </option></select
       ><span v-if="navigating && picture" role="status" class="op-preparing">{{
         tr('Preparing transition…', 'Подготовка перехода…')
       }}</span>
@@ -394,7 +580,7 @@ onBeforeUnmount(stop)
             width: link.width + '%',
             height: link.height + '%'
           }"
-          @click="show(link.target, true, link.motion)"
+          @click="follow(link)"
         />
       </div>
       <p v-else role="status">{{ tr('Rendering screen…', 'Подготовка экрана…') }}</p>
@@ -403,6 +589,27 @@ onBeforeUnmount(stop)
 </template>
 
 <style>
+.op-proto-overlay::backdrop {
+  background: transparent;
+}
+.op-proto-overlay button:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: -2px;
+}
+.op-dialog > label + label,
+.op-overlay-options {
+  margin-top: 10px;
+}
+.op-overlay-options {
+  display: grid;
+  gap: 8px;
+}
+.op-overlay-options label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .op-strip,
 .op-dialog,
 .op-player {

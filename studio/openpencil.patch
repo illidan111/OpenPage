@@ -14,19 +14,35 @@ index 247dbe9..929c183 100644
      <style>
        /* Pre-boot support notice; the app CSS never loads when it shows. */
        #boot-notice {
+diff --git a/packages/fig/src/node-change/convert.ts b/packages/fig/src/node-change/convert.ts
+index 0c0e2e5..578a8a6 100644
+--- a/packages/fig/src/node-change/convert.ts
++++ b/packages/fig/src/node-change/convert.ts
+@@ -1317,6 +1317,11 @@ export const FIGMA_RAW_NODE_FIELD_KEYS = [
+   'effects',
+   'sectionStatusInfo',
+   'prototypeStartNodeID',
++  'prototypeStartingPoint',
++  'overlayPositionType',
++  'overlayRelativePosition',
++  'overlayBackgroundInteraction',
++  'overlayBackgroundAppearance',
+   'prototypeInteractions',
+   'transitionInfo',
+   'codeSyntax',
 diff --git a/packages/fig/src/node-change/export/node.ts b/packages/fig/src/node-change/export/node.ts
-index c505e11..26ed067 100644
+index c505e11..7fa482b 100644
 --- a/packages/fig/src/node-change/export/node.ts
 +++ b/packages/fig/src/node-change/export/node.ts
 @@ -65,6 +65,7 @@ import {
  } from './context'
  import { generatedFrameRecord, writesGeneratedFrame } from './generated'
  import { writeOwnInstanceName } from './instance-name'
-+import { linkMotion, replaceNavigation } from './openpage-navigation'
++import { linkMotion, replaceNavigation, clickAction, readOverlay, overlayFields } from './openpage-navigation'
  import { mergeOverrides, serializeRuntimePropertyOverrides } from './override-claims'
  import { boundPropertyGuid, variantPropertyCopies, writtenSetProperties } from './property-copies'
  import { exportedNode } from './resolved-bindings'
-@@ -1102,14 +1103,32 @@ export function sceneNodeToKiwiWithContext(
+@@ -1102,14 +1103,37 @@ export function sceneNodeToKiwiWithContext(
    context.serializeVariableBindings(node, nc, context.graph, context.varIdToGuid)
    mergeParameterBindings(nc)
    applyRawFigmaNodeFields(context, node, nc)
@@ -43,7 +59,12 @@ index c505e11..26ed067 100644
 +    const target = frame ? getOrCreateNodeGuid(context, frame.id, localIdCounter) : undefined
 +    nc.prototypeInteractions = replaceNavigation(nc.prototypeInteractions ?? [], target,
 +      () => getOrCreatePropertyGuid(context, 'openpage-click:' + node.id, localIdCounter),
-+      linkMotion(node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'motion')?.value, nc.prototypeInteractions))
++      linkMotion(node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'motion')?.value, nc.prototypeInteractions),
++      clickAction(node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'action')?.value, nc.prototypeInteractions))
++  }
++  const overlay = node.pluginData.find(entry => entry.pluginId === 'openpage-studio' && entry.key === 'overlay')
++  if (overlay) {
++    Object.assign(nc, overlayFields(readOverlay(overlay.value, nc)))
 +  }
    applyVariableModes(context, node, nc)
  
@@ -54,14 +75,14 @@ index c505e11..26ed067 100644
 -  const pluginData = mergePluginData(node.pluginData)
 +  // Navigation is native in the exported file. A future edit in another editor must win.
 +  const pluginData = mergePluginData(node.pluginData.filter(entry =>
-+    entry.pluginId !== 'openpage-studio' || !['screen', 'target', 'motion'].includes(entry.key)))
++    entry.pluginId !== 'openpage-studio' || !['screen', 'target', 'motion', 'action', 'overlay'].includes(entry.key)))
    if (pluginData.length > 0) nc.pluginData = pluginData
 +  else delete nc.pluginData
    if (node.pluginRelaunchData.length > 0) {
      nc.pluginRelaunchData = serializePluginRelaunchData(node.pluginRelaunchData)
    }
 diff --git a/src/app/cloud/integration/off/index.ts b/src/app/cloud/integration/off/index.ts
-index ebbcd96..6d668e5 100644
+index ebbcd96..313c148 100644
 --- a/src/app/cloud/integration/off/index.ts
 +++ b/src/app/cloud/integration/off/index.ts
 @@ -19,9 +19,11 @@ export const CLOUD_INCLUDED: boolean = false
@@ -78,6 +99,16 @@ index ebbcd96..6d668e5 100644
  }
  
  /** Nothing opens from a Cloud link without Cloud. */
+@@ -84,8 +86,7 @@ export function isVersionHistoryOpen(): boolean {
+ export function openCloudShare(): boolean {
+   return false
+ }
+-export const openVersionDialog = noop
+-export const openVersionHistory = noop
++export { openVersionDialog, openVersionHistory } from '@/openpage/versionSession'
+ 
+ export function shownEditorStore<Store>(store: Store): Store {
+   return store
 diff --git a/src/app/collab/transport/trystero.ts b/src/app/collab/transport/trystero.ts
 index 28df7ec..0f60f31 100644
 --- a/src/app/collab/transport/trystero.ts
@@ -110,6 +141,43 @@ index cd3e964..9894af8 100644
  
  /** The theme in effect; a stored value that is not a theme reads as the default dark. */
  export function resolveAppTheme(setting: unknown, prefersDark: boolean): 'dark' | 'light' {
+diff --git a/src/app/shell/keyboard/registry.ts b/src/app/shell/keyboard/registry.ts
+index 2b9fee1..1ce0b26 100644
+--- a/src/app/shell/keyboard/registry.ts
++++ b/src/app/shell/keyboard/registry.ts
+@@ -1,6 +1,6 @@
+ import { useEditorKeyboard, type EditorShortcut } from '@open-pencil/vue/editor/keyboard'
+ 
+-import { isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
++import { CLOUD_INCLUDED, isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
+ import { useComments } from '@/app/comments/use'
+ import {
+   copySelectionProperties,
+@@ -53,7 +53,7 @@ export function appShortcuts(options: KeyboardShortcutOptions): EditorShortcut[]
+       id: 'save-version',
+       keys: menuKeys('save-version'),
+       run: () => {
+-        if (isCloudBinding(store.getStorageBinding())) openVersionDialog(store)
++        if (!CLOUD_INCLUDED || isCloudBinding(store.getStorageBinding())) openVersionDialog(store)
+       }
+     },
+     {
+diff --git a/src/app/shell/menu/schema/file.ts b/src/app/shell/menu/schema/file.ts
+index 7ea7f11..60f157f 100644
+--- a/src/app/shell/menu/schema/file.ts
++++ b/src/app/shell/menu/schema/file.ts
+@@ -27,9 +27,9 @@ export const FILE_MENU: AppMenuGroupSchema = {
+       id: 'save-version',
+       label: 'Save to Version History…',
+       shortcut: 'Mod+Alt+S',
+-      feature: 'cloud-document'
++      feature: 'document'
+     },
+-    { id: 'version-history', label: 'Show Version History', feature: 'cloud-document' },
++    { id: 'version-history', label: 'Show Version History', feature: 'document' },
+     { type: 'separator' },
+     {
+       id: 'export-selection',
 diff --git a/src/app/shell/support/render.ts b/src/app/shell/support/render.ts
 index 9219bcb..85cabc2 100644
 --- a/src/app/shell/support/render.ts
@@ -136,6 +204,43 @@ index 1361ad4..ecb0472 100644
  })
  </script>
  
+diff --git a/src/components/home/HomeWorkspace.vue b/src/components/home/HomeWorkspace.vue
+index 1674bae..0daca7d 100644
+--- a/src/components/home/HomeWorkspace.vue
++++ b/src/components/home/HomeWorkspace.vue
+@@ -39,6 +39,7 @@ import DocumentDeleteDialog from '@/components/home/document/DocumentDeleteDialo
+ import DocumentEntry from '@/components/home/document/DocumentEntry.vue'
+ import { ofKind, type DocumentKindFilter } from '@/components/home/document/filter'
+ import HomeLayout from '@/components/home/HomeLayout.vue'
++import LocalShelf from '@/openpage/LocalShelf.vue'
+ import RecentFilesSection from '@/components/home/recent/RecentFilesSection.vue'
+ import RecoverySection from '@/components/home/recovery/RecoverySection.vue'
+ import HomeSearchActions from '@/components/home/search/HomeSearchActions.vue'
+@@ -260,6 +261,7 @@ function formattedDate(updatedAt: string): string {
+     <p v-if="openError" class="mb-4 text-xs text-error" role="alert">{{ openError }}</p>
+     <!-- Unsaved work is this device's, so it shows in every place. -->
+     <RecoverySection :view="view" :snapshots="filteredRecoverable" />
++    <LocalShelf v-if="places.location.value.kind==='recent'" :ru="locale.startsWith('ru')" :query="normalizedQuery" />
+     <!-- Nothing until Cloud says which workspace Home opens on. -->
+     <template v-if="places.settling.value" />
+     <CloudWorkspaceSection
+@@ -280,14 +282,14 @@ function formattedDate(updatedAt: string): string {
+     />
+     <template v-else>
+       <p
+-        v-if="noSearchMatches"
++        v-if="noSearchMatches && places.location.value.kind!=='recent'"
+         class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-xs text-muted"
+       >
+         {{ files.noMatchingFiles({ query: query.trim() }) }}
+       </p>
+ 
+       <RecentFilesSection
+-        v-if="!noSearchMatches && places.location.value.kind === 'recent'"
++        v-if="documents.length && !noSearchMatches && places.location.value.kind === 'recent'"
+         v-model:view="view"
+         v-model:kind="kindFilter"
+         :workspace="workspace"
 diff --git a/src/constants.ts b/src/constants.ts
 index a23b5b8..1ba4ed1 100644
 --- a/src/constants.ts

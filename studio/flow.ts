@@ -1,7 +1,7 @@
 import type { SceneGraph, SceneNode } from '@open-pencil/scene-graph'
 import { getAxisAlignedWorldBounds } from '@open-pencil/scene-graph/coordinate'
 
-import { importedTarget, linkMotion } from './nativeNavigation'
+import { importedTarget, linkMotion, clickAction, readOverlay } from './nativeNavigation'
 
 const namespace = 'openpage-studio'
 export function value(node: SceneNode, key: string) {
@@ -35,6 +35,12 @@ export function destination(node: SceneNode, roots: SceneNode[]) {
   const guid = importedTarget(node.source.fig.rawNodeFields.prototypeInteractions)
   return guid ? roots.find((frame) => frame.source.id === guid || frame.id === guid) : undefined
 }
+export function action(node: SceneNode) {
+  return clickAction(value(node, 'action'), node.source.fig.rawNodeFields.prototypeInteractions)
+}
+export function overlay(node: SceneNode, creating = false) {
+  return readOverlay(value(node, 'overlay'), node.source.fig.rawNodeFields, creating)
+}
 export function transition(node: SceneNode) {
   return linkMotion(value(node, 'motion'), node.source.fig.rawNodeFields.prototypeInteractions)
 }
@@ -46,11 +52,13 @@ export function hotspots(graph: SceneGraph, screen: SceneNode, roots: SceneNode[
     const node = pending.pop()!
     if (!node.visible) continue
     const target = destination(node, roots)
-    if (target) {
+    const kind = action(node)
+    if (target || kind === 'back' || kind === 'close') {
       const box = getAxisAlignedWorldBounds(node, graph)
       links.push({
         name: node.name,
-        target: target.id,
+        target: target?.id ?? '',
+        action: kind,
         motion: transition(node),
         left: ((box.x - outer.x) / outer.width) * 100,
         top: ((box.y - outer.y) / outer.height) * 100,

@@ -1,6 +1,6 @@
 # OpenPage
 
-OpenPage 0.6.0 is a free, local-first workspace for interface design and website building. Design Studio opens and saves editable `.fig` files. The website builder ships with 15 templates and exports complete static sites.
+OpenPage 0.7.0 is a free, local-first workspace for interface design and website building. Design Studio opens and saves editable `.fig` files. The website builder ships with 15 templates and exports complete static sites.
 
 ![Ridge Notes in OpenPage Design Studio](docs/design/design-studio.jpg)
 
@@ -17,9 +17,13 @@ Open the local URL printed by Vite. The design studio is at the same address und
 
 ## Design Studio
 
-Open **Design studio** from the gallery or navigate to `/studio/`. Choose **New design**, import a `.fig`, or try **Example · Ridge Notes**. The example contains two editable mobile screens, locally bundled photography and a working return trip. Use the layers panel, canvas tools and inspector for frames, paths, typography, components, instances, variables and auto layout. **Download .fig** saves an editable file you can reopen on another device.
+Open **Design studio** from the gallery or navigate to `/studio/`. Choose **New design**, import a `.fig`, or try **Example · Ridge Notes**. The example contains two editable mobile screens, a trail information overlay and locally bundled photography. In **Present**, choose **Trail details** to open the overlay and **Done** to dismiss it. Use the layers panel, canvas tools and inspector for frames, paths, typography, components, instances, variables and auto layout. **Download .fig** saves an editable file you can reopen on another device.
 
 Select a layer inside a top-level frame and choose **Prototype**. Pick a destination and a transition. **Smart Animate** matches layers by name and type within the same hierarchy. Give corresponding layers the same name to animate position, size, rotation, corner radius, solid fills and opacity. Layers that enter or leave fade. Instant, dissolve and push transitions are available alongside four timing curves and a duration in milliseconds. **Present** plays the flow. **Download HTML** creates a standalone presentation with the same transitions and supports the viewer’s reduced-motion setting. **Download .fig** writes editable native prototype connections.
+
+For menus and dialogs, choose **Prototype → On click → Open overlay**. Select the frame to open and set its position, backdrop opacity and outside-click behavior. A layer inside the overlay can close it or navigate onward. **Go back** returns to the previous screen. Frames used only as overlays stay out of the screen picker.
+
+**File → Save to Version History** stores a named editable snapshot on this device. Saved designs appear on the studio home screen. **Local versions** opens a previous snapshot as a separate editable copy. Select one design and choose **Compare** to see its two native file previews and the layer properties that changed. **Download history** bundles the selected snapshots as native files. **Import history** restores the collection on another device and skips identical copies.
 
 Open **Plugins** to snap layers to the pixel grid, distribute them horizontally, number them or select matching fills. Import an offline Figma Design plugin from a ZIP or a folder containing its `manifest.json`, compiled JavaScript and any bundled HTML. Installed plugins stay in this browser. The local runtime supports layer operations, selection, viewport, plugin data, client storage, menu commands, timers and HTML messaging. An edit made by a synchronous command can be undone in one step. See the [plugin and animation limits](docs/KNOWN_LIMITATIONS.md).
 
@@ -32,6 +36,8 @@ The studio includes [OpenPencil 0.17.0](https://github.com/open-pencil/open-penc
 ## Website builder
 
 The documented project format supports eight section types—navigation, hero, features/services, gallery, pricing, testimonials, FAQ, and contact/footer—and three design presets: editorial, signal, and studio. It does not support arbitrary HTML, React, CSS, or JavaScript editing.
+
+Use **Manage pages** beside the canvas page selector to create, rename, duplicate or delete pages. Each page has a title and an HTML filename. Filename changes update links across the project. Duplicating a page gives its sections fresh IDs and reconnects its internal anchors. When deleting a linked page, choose a destination for incoming links. The page link fields suggest existing pages. These edits support undo and redo, and the published site contains one HTML file per page.
 
 The workspace contains **15 editable templates** across Portfolio, Studio, Business, Editorial and Events. Open a card to preview the actual site on desktop or mobile. Choose **Use this template** to make a new project.
 

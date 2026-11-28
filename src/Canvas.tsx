@@ -15,6 +15,7 @@ type CanvasProps = {
   selectionRequest?: { id: string }
   resolveAsset: (id: string) => string | undefined
   onSelect: (id: string) => void
+  onManagePages?:()=>void
   onPage: (id: string) => void
   onEdit: (id: string, path: FieldPath, text: string, edit: TextCommit) => boolean
   onShortcut: (event: KeyboardEvent) => void
@@ -208,9 +209,9 @@ export function Canvas(props: CanvasProps) {
 
   return <section className="canvas" aria-label="Site canvas">
     <div className="canvas-toolbar">
-      <label className="page-picker"><span>Page</span><select aria-label="Page" value={page.id} onChange={(event) => onPage(event.target.value)}>
+      <div className="page-tools"><label className="page-picker"><span>Page</span><select aria-label="Page" value={page.id} onChange={(event) => onPage(event.target.value)}>
         {project.pages.map((entry) => <option value={entry.id} key={entry.id}>{entry.title}</option>)}
-      </select></label>
+      </select></label>{!preview && props.onManagePages && <button type="button" onClick={props.onManagePages} aria-label="Manage pages" title="Manage pages">•••</button>}</div>
       <span className="canvas-meta">{mobile ? 'Mobile · 390 px' : preview ? 'Desktop' : 'Desktop · 1280 px'}</span>
     </div>
     <Artboard frame={frame} source={source} mobile={mobile} preview={preview} active={props.shortcutsEnabled} connect={connect} />

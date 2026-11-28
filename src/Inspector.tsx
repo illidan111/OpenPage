@@ -7,9 +7,9 @@ import { SectionPreview } from './VisualPreview.tsx'
 
 type FieldCommit = (value: string, edit: TextCommit) => boolean
 type FieldElement = HTMLInputElement | HTMLTextAreaElement
-type TextFieldProps = { label: string; value: string; max?: number; multiline?: boolean; hint?: string; onCommit: FieldCommit }
+type TextFieldProps = { label: string; value: string; max?: number; multiline?: boolean; hint?: string; list?:string; onCommit: FieldCommit }
 
-function TextField({ label, value, max = 160, multiline, hint, onCommit }: TextFieldProps) {
+function TextField({ label, value, max = 160, multiline, hint, list, onCommit }: TextFieldProps) {
   const drafts = useTextDrafts()
   const [draft, setDraft] = useState(value)
   const [invalid, setInvalid] = useState(false)
@@ -90,7 +90,7 @@ function TextField({ label, value, max = 160, multiline, hint, onCommit }: TextF
     },
   }
   return <label className="field"><span>{label}</span>
-    {multiline ? <textarea rows={2} {...handlers} /> : <input type="text" {...handlers} />}
+    {multiline ? <textarea rows={2} {...handlers} /> : <input type="text" list={list} {...handlers} />}
     {hint && <small>{hint}</small>}
   </label>
 }
@@ -215,7 +215,7 @@ type InspectorProps = {
 function ContentFields({ section, resolveAsset, onContent, onUpload }: Pick<InspectorProps, 'resolveAsset' | 'onContent' | 'onUpload'> & { section: Section }) {
   const { content } = section
   const field = (label: string, path: FieldPath, multiline = false, max = multiline ? 3000 : 160, hint?: string) => (
-    <TextField key={path.join('.')} label={label} value={String(valueAt(content, path) ?? '')} multiline={multiline} max={max} hint={hint} onCommit={(value, edit) => onContent(path, value, edit)} />
+    <TextField key={path.join('.')} label={label} list={path.at(-1)==='href'?'openpage-page-links':undefined} value={String(valueAt(content, path) ?? '')} multiline={multiline} max={max} hint={hint} onCommit={(value, edit) => onContent(path, value, edit)} />
   )
   const heading = () => <>{field('Heading', ['heading'])}{field('Introduction', ['intro'], true)}</>
   const linkFields = (path: FieldPath, name = 'Button') => <>

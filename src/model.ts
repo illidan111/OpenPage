@@ -181,3 +181,19 @@ export function referencedAssets(project: Project): Set<string> {
   }
   return ids
 }
+
+export function linksIn(section: Section): [string, Link][] {
+  switch (section.type) {
+    case 'nav':
+    case 'contact':
+      return (section.content.links ?? []).map((link, index) => ['links.' + index, link])
+    case 'hero': {
+      const { primary, secondary } = section.content
+      return [...(primary ? [['primary', primary] as const] : []), ...(secondary ? [['secondary', secondary] as const] : [])].map(([key, link]) => [key, link])
+    }
+    case 'pricing':
+      return section.content.items.flatMap((item, index) => item.action ? [['items.' + index + '.action', item.action]] : [])
+    default:
+      return []
+  }
+}

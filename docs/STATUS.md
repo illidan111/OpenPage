@@ -1,4 +1,24 @@
-# OpenPage 0.6.0
+# OpenPage 0.7.0
+
+For an offline handoff, start with **Example · Ridge Notes → Present → Trail details**. The overlay opens above the journal. **Download HTML** saves a presentation that another person can open directly from disk. For an editable handoff with history, use **File → Save to Version History** and **Download history**. The website builder’s **Manage pages** control publishes a linked multipage site.
+
+## Acceptance on 28 November 2026
+
+| Workflow | Observed result |
+| --- | --- |
+| Design history | Saved two named snapshots and compared their thumbnails and prototype changes. After a reload with networking disabled, reopened the latest design from the home screen. Imported both versions into a fresh Chrome profile. Reimport added zero duplicates. Opening the older version restored the original centered overlay. |
+| Native prototype | Changed the example to a bottom-centered sheet and a Back action. Reopened the saved design and independently decoded the native destination, overlay position, backdrop and click-outside fields. Fixed a reader issue that previously lost native overlay settings on reopen. |
+| Standalone presentation | Opened the exported HTML directly from disk in Chrome, Firefox and WebKit on Windows at a 390 px viewport. Checked overlay size and position, its Done action, dismissal outside the overlay, Escape, screen navigation and Back. Network access was disabled or blocked. |
+| Website builder | Added a Schedule page and a hero in the editor. Linked to it from the homepage, changed its HTML filename, duplicated it, redirected an incoming link on deletion and undid the deletion. Followed the link in editor preview and again after extracting the static ZIP and opening the homepage with networking off. |
+| Existing plugins and templates | Ran the official Figma rectangle and UI messaging examples after the changes. The rectangle command remained undoable, failed edits rolled back, the plugin library persisted, and all 15 bundled website templates passed CLI validation. |
+
+[Overlay running on a narrow screen](design/overlay-preview.jpg) · [Two saved versions and their changed layers](design/version-comparison.png)
+
+The production builds, the studio Vue type check and all 67 OpenPage tests passed. The studio patch applies to the pinned upstream source. Reproduce the prototype and history walkthrough with `node studio/verify-prototype.mjs <studio-checkout> <output-folder> <studio-url>` and Playwright’s Chrome channel. Append `firefox` or `webkit` to check the generated HTML in those installed engines.
+
+The hosted Figma Design import is still pending. Opening Figma’s file browser reached its sign-in page. Browser round-tripping and native file inspection establish the results in the table. Physical phones and tablets were outside this release run.
+
+## OpenPage 0.6.0
 
 The design studio now authors native Smart Animate transitions and runs local Figma Design plugins. In **Example · Ridge Notes**, choose **Present**, then **Read field guide**. To change the motion, select the button layer and open **Prototype**. Use **Plugins** to run a built-in command or import a compiled package.
 

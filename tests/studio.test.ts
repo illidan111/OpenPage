@@ -7,7 +7,8 @@ import { designFile } from '../src/designCopy'
 import { parseProject } from '../src/validate'
 import { prototypeHTML, type Slide } from '../studio/prototypeFile'
 import { readPlugin } from '../studio/pluginLibrary'
-import { importedTarget, linkMotion, motion, replaceNavigation } from '../studio/nativeNavigation'
+import { makeVersion, putVersions, readVersion, listVersions, exportHistory, importHistory, removeVersion } from '../studio/versionStore'
+import { clickAction, readOverlay, overlayFields, importedTarget, linkMotion, motion, replaceNavigation } from '../studio/nativeNavigation'
 
 describe('moving a page into the studio', () => {
   it('keeps simultaneous transfers independent and releases a completed transfer', async () => {
@@ -104,5 +105,44 @@ describe('local Figma plugin packages', () => {
     expect(()=>readPlugin(files({main:'missing.js'}))).toThrow(/Missing compiled/)
     expect(()=>readPlugin(files({menu:[{name:'Resize',command:'resize',parameters:[{}]}]}))).toThrow(/parameters/)
     expect(()=>readPlugin(files({networkAccess:{allowedDomains:['https://example.com']}}))).toThrow(/network/)
+  })
+})
+
+describe('native overlay interactions', () => {
+  const guid={sessionID:2,localID:12}, newId=()=>({sessionID:4,localID:18})
+  it('authors and reopens open, close and back without removing independent actions',()=>{
+    const unrelated={event:{interactionType:'ON_HOVER'},actions:[{connectionType:'INTERNAL_NODE'}]}
+    const open=replaceNavigation([unrelated],guid,newId,undefined,'overlay')
+    expect(clickAction(undefined,open)).toBe('overlay')
+    expect(importedTarget(open)).toBe('2:12')
+    const close=replaceNavigation(open,undefined,newId,undefined,'close')
+    expect(clickAction(undefined,close)).toBe('close')
+    expect(importedTarget(close)).toBeUndefined()
+    const back=replaceNavigation(close,undefined,newId,undefined,'back')
+    expect(clickAction(undefined,back)).toBe('back')
+    expect(replaceNavigation(back,undefined,newId)).toEqual([unrelated])
+  })
+  it('retains target-level color, position and outside-click settings in native records',()=>{
+    const settings=readOverlay(JSON.stringify({position:'BOTTOM_CENTER',dismiss:false,color:{r:0.18,g:0.2,b:0.4,a:0.6}}),{})
+    expect(readOverlay(undefined,overlayFields(settings))).toEqual(settings)
+  })
+})
+describe('portable version history', () => {
+  it('restores two snapshots independently, deduplicates import, and rejects an altered bundle atomically',async()=>{
+    const family=crypto.randomUUID()
+    const a=await makeVersion(family,'Journal','First',new Uint8Array([1,2,3]))
+    const b=await makeVersion(family,'Journal','Second',new Uint8Array([3,2,1]))
+    await putVersions([a,b])
+    const bundle=await exportHistory([a.info,b.info])
+    await removeVersion(a.info.id);await removeVersion(b.info.id)
+    const damaged=unzipSync(bundle)
+    damaged['files/'+b.info.id+'.fig'][0]^=1
+    const {zipSync}=await import('fflate')
+    await expect(importHistory(zipSync(damaged))).rejects.toThrow(/integrity/)
+    expect((await listVersions()).filter(v=>v.family===family)).toEqual([])
+    expect(await importHistory(bundle)).toBe(2);expect(await importHistory(bundle)).toBe(0)
+    expect(await readVersion(a.info.id)).toEqual(a.bytes)
+    expect(await readVersion(b.info.id)).toEqual(b.bytes)
+    await removeVersion(a.info.id);await removeVersion(b.info.id)
   })
 })

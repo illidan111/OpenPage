@@ -10,6 +10,7 @@ import { Canvas } from './Canvas.tsx'
 import { currentBundle } from './history.ts'
 import { Inspector, ThemePanel } from './Inspector.tsx'
 import { Modal } from './Modal.tsx'
+import { PageManager } from './PageManager.tsx'
 import {
   changeContent, copySectionStyle, pasteSectionStyle, findSection, imageTypes, insertSection, limits, moveSection, newId, newSection, sectionInfo, updatePage, updateSection,
   type FieldPath, type Page, type Section, type SectionDestination, type SectionType,
@@ -70,7 +71,7 @@ function useAssetUrls(files: Map<string, Blob> | undefined) {
   return urls
 }
 
-type Dialog = 'new' | 'library' | 'export' | 'rename' | 'agent' | 'reopen' | 'layer-name'
+type Dialog = 'new' | 'library' | 'export' | 'rename' | 'agent' | 'reopen' | 'layer-name' | 'pages'
 type SectionDrag = { id: string; pointer: number; x: number; y: number }
 
 function dropRow(event: ReactPointerEvent<HTMLButtonElement>): string | undefined {
@@ -553,7 +554,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         </div>
       </aside>}
       <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
-        shortcutsEnabled={visible && !dialog && !busy && !readOnly} resolveAsset={assetUrl} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
+        shortcutsEnabled={visible && !dialog && !busy && !readOnly} resolveAsset={assetUrl} onManagePages={readOnly || busy ? undefined : () => { if(settleDraft())setDialog('pages') }} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
       {!preview && !readOnlyView && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
         onContent={(path, value, edit) => Boolean(selected && (edit || settleDraft()) && change(selected.id, path, value, edit))}
         onStyle={(style) => { if (selected && settleDraft()) workspace.edit((project) => updateSection(project, page.id, selected.id, (section) => ({ ...section, style }))) }}
@@ -580,6 +581,9 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         : status === 'error' ? <button className="secondary retry-save" onClick={() => void run('Saving…', workspace.flush)}>Retry save</button> : label}</span>
     </footer>
     {picker}{alert}
+    <datalist id="openpage-page-links">{project.pages.map(p=><option key={p.id} value={'./'+p.slug+'.html'}>{p.title}</option>)}</datalist>
+    {dialog === 'pages' && !readOnly && <PageManager project={project} page={page} onClose={()=>setDialog(undefined)}
+      onCommit={(next,id)=>{if(!settleDraft()||!workspace.edit(()=>next))return false;choosePage(id);return true}}/>}
     {dialog === 'new' && !readOnly && <Modal title="Workspace" className="launcher-dialog" onClose={() => setDialog(undefined)}>{launcher}</Modal>}
     {dialog === 'library' && !readOnly && <SectionLibrary theme={project.theme}
       selected={selected && { id: selected.id, label: sectionLabel(selected) }} empty={!page.sections.length}

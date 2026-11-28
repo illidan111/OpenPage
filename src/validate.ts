@@ -1,6 +1,6 @@
 import Ajv, { type ErrorObject } from 'ajv'
 import schema from '../public/project.schema.json' with { type: 'json' }
-import { imageTypes, limits, referencedAssets, sectionInfo, type Asset, type Bundle, type Link, type MediaType, type Project, type Section } from './model.ts'
+import { imageTypes, limits, linksIn, referencedAssets, sectionInfo, type Asset, type Bundle, type MediaType, type Project } from './model.ts'
 
 const validateSchema = new Ajv().compile<Project>(schema)
 const sectionTypes = Object.keys(sectionInfo)
@@ -37,22 +37,6 @@ export function isSafeHref(value: string): boolean {
     return Boolean(url.hostname && !url.username && !url.password)
   } catch {
     return false
-  }
-}
-
-function linksIn(section: Section): [string, Link][] {
-  switch (section.type) {
-    case 'nav':
-    case 'contact':
-      return (section.content.links ?? []).map((link, index) => ['links.' + index, link])
-    case 'hero': {
-      const { primary, secondary } = section.content
-      return [...(primary ? [['primary', primary] as const] : []), ...(secondary ? [['secondary', secondary] as const] : [])].map(([key, link]) => [key, link])
-    }
-    case 'pricing':
-      return section.content.items.flatMap((item, index) => item.action ? [['items.' + index + '.action', item.action]] : [])
-    default:
-      return []
   }
 }
 
