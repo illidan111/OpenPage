@@ -142,18 +142,37 @@ index cd3e964..9894af8 100644
  /** The theme in effect; a stored value that is not a theme reads as the default dark. */
  export function resolveAppTheme(setting: unknown, prefersDark: boolean): 'dark' | 'light' {
 diff --git a/src/app/shell/keyboard/registry.ts b/src/app/shell/keyboard/registry.ts
-index 2b9fee1..1ce0b26 100644
+index 2b9fee1..3801462 100644
 --- a/src/app/shell/keyboard/registry.ts
 +++ b/src/app/shell/keyboard/registry.ts
-@@ -1,6 +1,6 @@
+@@ -1,6 +1,7 @@
  import { useEditorKeyboard, type EditorShortcut } from '@open-pencil/vue/editor/keyboard'
  
 -import { isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
++import { openFind } from '@/openpage/findSession'
 +import { CLOUD_INCLUDED, isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
  import { useComments } from '@/app/comments/use'
  import {
    copySelectionProperties,
-@@ -53,7 +53,7 @@ export function appShortcuts(options: KeyboardShortcutOptions): EditorShortcut[]
+@@ -10,7 +11,7 @@ import { requestRenameSelection } from '@/app/editor/selection/rename-dialog'
+ import { openSettingsDialog } from '@/app/settings/dialog'
+ import { setSnappingPreference } from '@/app/settings/preferences/apply'
+ import type { KeyboardShortcutOptions } from '@/app/shell/keyboard/types'
+-import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
++import { createSaveMenuActions, onDocument } from '@/app/shell/menu/save-actions'
+ import { appMenuShortcut } from '@/app/shell/menu/shortcut'
+ 
+ /**
+@@ -49,11 +50,16 @@ export function appShortcuts(options: KeyboardShortcutOptions): EditorShortcut[]
+       run: saving['save-as'],
+       global: true
+     },
++    {
++      id: 'find-and-replace',
++      keys: menuKeys('find-and-replace'),
++      run: onDocument(openFind)
++    },
+     {
        id: 'save-version',
        keys: menuKeys('save-version'),
        run: () => {
@@ -162,6 +181,62 @@ index 2b9fee1..1ce0b26 100644
        }
      },
      {
+diff --git a/src/app/shell/menu/app-menu.ts b/src/app/shell/menu/app-menu.ts
+index 92336c1..ade15fc 100644
+--- a/src/app/shell/menu/app-menu.ts
++++ b/src/app/shell/menu/app-menu.ts
+@@ -40,7 +40,8 @@ import { createTabMenuActions } from '@/app/shell/menu/actions/tabs'
+ import { visibleMenuEntries } from '@/app/shell/menu/entry'
+ import { menuFeatureAvailable } from '@/app/shell/menu/features'
+ import { createHelpMenuActions } from '@/app/shell/menu/help'
+-import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
++import { openFind } from '@/openpage/findSession'
++import { createSaveMenuActions, onDocument } from '@/app/shell/menu/save-actions'
+ import type {
+   AppMenuActionItem,
+   AppMenuEntry,
+@@ -185,6 +186,7 @@ export function useAppMenu() {
+   const actions: Partial<Record<string, () => void>> = {
+     ...createTabMenuActions(),
+     ...createSaveMenuActions(),
++    'find-and-replace': onDocument(openFind),
+     ...createPlaceMenuActions(),
+     'export-selection': () => exportSelection('png'),
+     ...createSelectionMenuActions(store),
+@@ -290,6 +292,7 @@ export function useAppMenu() {
+   }
+ 
+   function menuLabel(entry: AppMenuActionItem): string {
++    if (entry.id === 'find-and-replace' && locale.value.startsWith('ru')) return 'Найти и заменить…'
+     const key = translatedMenuItemLabels[entry.id]
+     return key ? menu.value[key] : entry.label
+   }
+diff --git a/src/app/shell/menu/save-actions.ts b/src/app/shell/menu/save-actions.ts
+index 73f2260..e3350fc 100644
+--- a/src/app/shell/menu/save-actions.ts
++++ b/src/app/shell/menu/save-actions.ts
+@@ -26,7 +26,7 @@ export function commitFocusedField(): void {
+  * Runs a save only while a document is in front: Home and a New file tab have none. A field still
+  * being typed in commits first, whether the save came from a menu or a key.
+  */
+-function onDocument(run: (store: EditorStore) => void): () => void {
++export function onDocument(run: (store: EditorStore) => void): () => void {
+   return () => {
+     if (!showsDocument()) return
+     commitFocusedField()
+diff --git a/src/app/shell/menu/schema/edit.ts b/src/app/shell/menu/schema/edit.ts
+index d3b942f..b851196 100644
+--- a/src/app/shell/menu/schema/edit.ts
++++ b/src/app/shell/menu/schema/edit.ts
+@@ -18,6 +18,8 @@ export const EDIT_MENU: AppMenuGroupSchema = {
+       command: 'edit.redo'
+     },
+     { type: 'separator' },
++    { id: 'find-and-replace', feature: 'document', label: 'Find and replace…', shortcut: 'Mod+F' },
++    { type: 'separator' },
+     { id: 'copy', label: 'Copy', shortcut: 'Mod+C' },
+     { id: 'cut', label: 'Cut', shortcut: 'Mod+X' },
+     { id: 'paste', label: 'Paste', shortcut: 'Mod+V' },
 diff --git a/src/app/shell/menu/schema/file.ts b/src/app/shell/menu/schema/file.ts
 index 7ea7f11..60f157f 100644
 --- a/src/app/shell/menu/schema/file.ts

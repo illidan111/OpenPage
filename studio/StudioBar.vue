@@ -30,6 +30,7 @@ import { playTransition } from './playback.js'
 import { mountOverlay } from './overlayPlayer.js'
 import PluginPanel from './PluginPanel.vue'
 import { primaryScreens } from './screenOrder'
+import FindPanel from './FindPanel.vue'
 import VersionPanel from './VersionPanel.vue'
 
 const props = defineProps<{ store?: EditorStore }>()
@@ -442,6 +443,7 @@ onBeforeUnmount(stop)
       </button>
     </div>
   </header>
+  <FindPanel :store="store" :ru="locale.startsWith('ru')" />
   <VersionPanel :ru="locale.startsWith('ru')" />
   <dialog ref="options" class="op-dialog" :aria-label="tr('Prototype', 'Прототип')" @keydown.stop>
     <h2>{{ tr('Prototype', 'Прототип') }}</h2>
