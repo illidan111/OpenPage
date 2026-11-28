@@ -1,4 +1,25 @@
-# OpenPage 0.7.0
+# OpenPage 0.8.0
+
+## Design editing acceptance
+
+The release walkthrough opened a two-page native document in Chrome. Its journal contained a repeated place name, a mixed-style label, a locked legal label and a hidden alternate. The route page contained a third editable occurrence.
+
+| Action in the production build | Observed result |
+| --- | --- |
+| Open **Edit → Find and replace** and choose a scope | Current page found three matches, selection found two and all pages found four including the locked label. The second page had not been visited. |
+| Select the second occurrence in the label and choose **Replace one** | Only the second place name changed. Undo restored it. |
+| Replace **Harbor** with **Cedar** across the document | Three editable occurrences changed in one command. The locked and hidden labels kept their original text. The replacement kept the first character’s style and the following italic span moved by one character. |
+| Press undo and redo | One undo restored the original text and style runs across both pages. One redo reapplied the change. |
+| Find a layer by name, rename it and choose **Show on canvas** | The studio switched to the other page and selected the renamed layer. Its text content was preserved. |
+| Download the native file and import it into a clean browser profile | The three updated occurrences, renamed layer and italic text were present. |
+
+[Studio screenshot](design/find-and-replace.png) · [Reproducible browser walkthrough](../studio/verify-find.mjs)
+
+Both production builds and the studio Vue type check passed. All 72 OpenPage tests passed, and the validator accepted all 15 website templates. Regression runs covered the two official plugin samples, a multipage static website, version history transfer and standalone prototype playback in Chrome, Firefox and WebKit. The new document-editing walkthrough ran in Chrome on Windows. Importing the exported file into Figma Design itself is still unverified.
+
+To rerun the editing walkthrough with the pinned studio checkout and its Playwright installation, use `node studio/verify-find.mjs <studio-checkout> <output-folder> <studio-url>`.
+
+## OpenPage 0.7.0
 
 For an offline handoff, start with **Example · Ridge Notes → Present → Trail details**. The overlay opens above the journal. **Download HTML** saves a presentation that another person can open directly from disk. For an editable handoff with history, use **File → Save to Version History** and **Download history**. The website builder’s **Manage pages** control publishes a linked multipage site.
 
