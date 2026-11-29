@@ -71,7 +71,7 @@ export async function exportArchive(bundle: Bundle, kind: 'editable' | 'static')
     }
   }
   for (const asset of project.assets) content[asset.file] = [new Uint8Array(await files.get(asset.id)!.arrayBuffer()), { level: 0 }]
-  const zipped = zipSync(content)
+  const zipped = zipSync(content, { mtime: new Date(1980, 0, 1) })
   if (zipped.length > limits.archiveBytes) throw new Error('The ZIP archive exceeds 36 MB.')
   return new Uint8Array(zipped)
 }

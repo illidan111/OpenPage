@@ -138,6 +138,23 @@ export async function loadProject(db: IDBDatabase, id: string): Promise<Bundle |
   return stored ? checkBundle(unpackBundle(stored.bundle)) : undefined
 }
 
+/** Write a verified restore batch without replacing any project or taking another tab's lease. */
+export async function insertRestoredProjects(db: IDBDatabase, bundles: Bundle[]) {
+  if (!bundles.length) return
+  const rows = await Promise.all(bundles.map(async ({ project, files }) => {
+    const storedFiles = new Map<string, ArrayBuffer>()
+    for (const [id, file] of files) storedFiles.set(id, await file.arrayBuffer())
+    return { id: project.id, name: project.name, updated: Date.now(), bundle: { project, files: storedFiles } }
+  }))
+  const tx = db.transaction(['projects', 'index', 'projectGuards'], 'readwrite')
+  for (const row of rows) {
+    tx.objectStore('projects').add(row)
+    tx.objectStore('index').add({ id: row.id, name: row.name, updated: row.updated, })
+    tx.objectStore('projectGuards').add({ id: row.id, revision: 0 })
+  }
+  await completed(tx)
+}
+
 async function guarded<T>(
   db: IDBDatabase, id: string, stores: string[], projectRead: 'key' | 'bundle' | 'none',
   apply: (transaction: IDBTransaction, guard: Guard | undefined, stored: IDBValidKey | Stored | undefined) => T,

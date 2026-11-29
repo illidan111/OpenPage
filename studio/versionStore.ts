@@ -124,7 +124,7 @@ export async function exportHistory(versions: VersionInfo[]) {
   for (const v of versions) files['files/' + v.id + '.fig'] = await readVersion(v.id)
   return zipSync(files, { level: 0 })
 }
-export async function importHistory(input: Uint8Array) {
+export async function decodeHistory(input: Uint8Array) {
   if (input.length > maxBytes + 1024 * 1024) throw Error('History bundle exceeds 128 MiB.')
   let size = 0
   const files = unzipSync(input, {
@@ -186,7 +186,11 @@ export async function importHistory(input: Uint8Array) {
       bytes
     })
   }
-  return putVersions(records)
+  return records
+}
+
+export async function importHistory(input: Uint8Array) {
+  return putVersions(await decodeHistory(input))
 }
 
 export async function removeVersion(id: string) {
