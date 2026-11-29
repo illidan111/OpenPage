@@ -25,6 +25,14 @@ Open the URL printed by Vite. Choose **Design studio** to edit a design or selec
 
 A [prebuilt web bundle and practice design](https://github.com/illidan111/OpenPage/releases/tag/v0.8.0) are available with the release. To run the bundle, extract it and serve the extracted directory at the origin root.
 
+## Compare responsive layouts
+
+Choose **View → Responsive preview** to lay out the same frame at three widths. Select a width to find layers beyond its edges. Try a right pin or a stretch, see the result across sizes and save the constraints in one undo step. On phones, the command is in **File**. The website editor’s width picker also carries the same CSS viewport through editing, preview and transfer to Design Studio.
+
+![Ridge Notes at 320, 390 and 768 pixels](docs/design/responsive-preview.png)
+
+[Workflow and scope](docs/WORKSPACE.md#responsive-preview) · [Product research in Russian](docs/RESPONSIVE_RESEARCH.ru.md)
+
 ## A copy change across an entire design
 
 Open **Edit → Find and replace** (`Ctrl+F` on Windows and Linux, `⌘F` on macOS). Search text or layer names on the current page, across the document or within the selected layers. The results show each layer’s location and the text that the replacement would produce.

@@ -20,7 +20,7 @@ Select a section in **Layers** or directly on the canvas. On narrow screens, use
 
 Choose **Add section** to open the visual library. Filter with **All**, **Structure**, **Content**, or **Offers & proof**. Choose where to insert the block: **After [selected section]**, **Start of page**, or **End of page**. New sections are selected after insertion and can be undone.
 
-Drag the section handle to reorder sections, use the move controls, or press **Alt + ↑ / ↓** while the handle is focused. **Desktop**, **Mobile**, and **Preview** change the view of the site.
+Drag the section handle to reorder sections, use the move controls, or press **Alt + ↑ / ↓** while the handle is focused. Choose an artboard width in the top bar to check phone, tablet or desktop layouts. **Preview** uses the same width.
 
 ## Themes and undo
 

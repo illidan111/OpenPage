@@ -1,4 +1,20 @@
-# OpenPage 0.8.0
+# OpenPage 0.9.0
+
+## Responsive editing acceptance
+
+The Windows Chrome walkthrough compared 320, 390 and 768 px renderings of the editable Ridge Notes journal. Closing the preview preserved all captured layer positions, dimensions, sizing policies and the undo head. On a second pass the walkthrough introduced a 55 px edge overflow and a fixed-width rule. It tried and removed a pin, staged a pin and stretch together, sampled the rendered badge at its predicted position and applied both fixes in one undo step. Hidden layers and decorations cropped by an inner frame were omitted from the findings.
+
+A custom 360 px resize moved the right-pinned badge by 30 px, reduced the stretched rule and the nested Auto Layout fill by 30 px, and survived undo, redo and a native-file round trip in a new browser profile. A locked frame inside a section remained inspectable. The narrow layout was exercised through the phone menu at a 390 px browser viewport.
+
+The width-only resize also retained vertical hugging and the original layout settings on the test stack. A separate Kiwi decode read a 360 px Journal frame, a right-pinned badge and a 312 px stretched line from the saved native file.
+
+The static-renderer audit measured all 15 template homepages at 320, 390, 768 and 1280 CSS px. All 60 checks fit horizontally. The editor and preview used the same inner width at each of five presets, and the 768 px design copy opened in the studio with that frame width.
+
+[Research and scope](RESPONSIVE_RESEARCH.ru.md) · [Studio walkthrough](../studio/verify-responsive.mjs) · [Website checks](../scripts/verify-site-widths.mjs) · [Desktop screenshot](design/responsive-preview.png) · [Narrow layout](design/responsive-mobile.png)
+
+Run `node studio/verify-responsive.mjs <studio-checkout> <output-folder> <studio-url>` and `node scripts/verify-site-widths.mjs <studio-checkout> <builder-url>` with Playwright and Chrome installed. Both production builds, the studio Vue type check and all 75 OpenPage tests passed. Regression checks exercised find and replace, native version history, offline prototypes, compiled Figma plugin samples and multipage site export. Direct Figma Design import and testing on physical phones remain open.
+
+## OpenPage 0.8.0
 
 ## Design editing acceptance
 

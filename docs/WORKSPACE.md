@@ -10,6 +10,12 @@ Open **Edit → Find and replace** or press **Ctrl/⌘ F** with the canvas activ
 
 Select a result to preview it. The arrows beside the occurrence count choose an individual match within a layer. **Show on canvas** takes you to the matching layer, including on another page. **Replace all** changes the eligible results in one undo step. Hidden subtrees are omitted, and locked layers or descendants of a locked frame can be found but stay protected. Empty replacements delete text. A rename that would leave a blank layer name asks for another value before making any changes.
 
+### Responsive preview
+
+Choose **View → Responsive preview** with a frame or one of its layers selected. On a phone, open the **File** menu and choose **Responsive preview**. Switch frames using the picker. Frames placed inside sections also appear. Compare the three initial widths, or enter a whole width from 1 to 8192 px and choose **Preview**. The frame and its visible children are laid out in an isolated copy for each width.
+
+Choose a width to see which layers extend beyond its left or right edge. Choose a layer name to locate it in the original document. For eligible direct children, try a suggested edge pin or stretch, compare the new previews and use **Save constraints** to commit the trials as one undo step. **Apply width** changes the frame itself and respects vertical hugging. Locked frames can be inspected. Closing the window discards pending trials.
+
 ### Prototyping
 
 Select a layer inside a top-level frame and choose **Prototype**. Pick a destination and a transition. **Smart Animate** matches layers by name and type within the same hierarchy. Give corresponding layers the same name to animate position, size, rotation, corner radius, solid fills and opacity. Layers that enter or leave fade. Instant, dissolve and push transitions are available alongside four timing curves and a duration in milliseconds. **Present** plays the flow. **Download HTML** creates a standalone presentation with the same transitions and supports the viewer’s reduced-motion setting. **Download .fig** writes editable native prototype connections.
@@ -34,7 +40,7 @@ Use **Manage pages** beside the canvas page selector to create, rename, duplicat
 
 The workspace contains **15 editable templates** across Portfolio, Studio, Business, Editorial and Events. Open a card to preview the actual site on desktop or mobile. Choose **Use this template** to make a new project.
 
-The canvas opens at fit-to-width. Use **H** to pan, **V** to select, **+ / −** to zoom and **Shift+1** to fit again. The desktop artboard is 1280 px wide and the phone artboard is 390 px wide.
+The canvas opens at fit-to-width. Use **H** to pan, **V** to select, **+ / −** to zoom and **Shift+1** to fit again. The width picker offers 320, 390, 768, 1024 and 1280 CSS px. Both edit mode and preview use the selected inner viewport width. **Edit as design** also uses that width.
 
 In **Layers**, use the eye to hide a section, **F2** to rename it and **Ctrl/⌘ D** to duplicate it. Hidden sections stay in editable projects. In **Style → Auto layout**, choose a row or stack and a gap for cards, galleries or a hero image. **Copy style** and **Paste style** transfer formatting between sections in this editor tab. The keyboard equivalents are **Ctrl/⌘ Alt C** and **Ctrl/⌘ Alt V**.
 
