@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { getTabsSnapshot } from '@/app/tabs/state'
 import type { EditorStore } from '@/app/editor/session'
 import { useI18n } from '@open-pencil/vue/i18n'
 import { openFileInNewTab } from '@/app/tabs/open/file'
@@ -421,7 +422,42 @@ watch(
     stop()
   }
 )
-onBeforeUnmount(stop)
+type Checkpoint = { id: string; name: string; updated: number; bytes: Uint8Array<ArrayBuffer> }
+type BackupBridge = { flush?: (save: (doc: Checkpoint) => Promise<void>) => Promise<void> }
+const host = window as Window & { openpageBackup?: BackupBridge }
+const captured = new WeakMap<EditorStore, { revision: number; name: string; id: string }>()
+async function flushDesigns(save: (doc: Checkpoint) => Promise<void>) {
+  for (const tab of getTabsSnapshot()) {
+    if (tab.kind !== 'document') continue
+    const store = tab.store
+    if (store.state.preparation) throw Error('Wait for the design to finish opening.')
+    const revision = store.state.sceneVersion, name = store.state.documentName, id = store.getRecoveryId()
+    const prior = captured.get(store)
+    if (prior?.revision === revision && prior.name === name && prior.id === id) continue
+    if (!store.graph.getPages().some(page => page.childIds.length) && !store.hasUnsavedChanges()) continue
+    const written = await store.saveFigFileCopy(async bytes => {
+      await save({ id, name, updated: Date.now(), bytes: Uint8Array.from(bytes) })
+    })
+    if (!written) throw Error('Could not capture the current design.')
+    captured.set(store, { revision, name, id })
+  }
+}
+function showStorage() { window.dispatchEvent(new Event('openpage:storage')) }
+const diskDate = ref('')
+function updateDiskDate() {
+  const date = Number(document.documentElement.dataset.openpageDiskAt)
+  diskDate.value = date ? new Date(date).toLocaleString() : ''
+}
+onMounted(() => {
+  (host.openpageBackup ??= {}).flush = flushDesigns
+  updateDiskDate()
+  window.addEventListener('openpage:backup-status',updateDiskDate)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('openpage:backup-status',updateDiskDate)
+  if (host.openpageBackup?.flush === flushDesigns) delete host.openpageBackup.flush
+  stop()
+})
 </script>
 
 <template>
@@ -430,6 +466,9 @@ onBeforeUnmount(stop)
       >‹ <strong>OpenPage</strong></a
     >
     <span>{{ tr('Design studio', 'Дизайн-студия') }}</span>
+    <button class="op-storage-button" @click="showStorage">{{ tr('Storage & backups','Хранение и копии') }}
+      <small v-if="diskDate" class="op-disk-date">{{ tr('Disk copy','Копия на диске') }} · {{ diskDate }}</small>
+    </button>
     <input ref="filePicker" type="file" accept=".fig,.pen" hidden @change="openFig" />
     <div v-if="!store" class="op-actions">
       <button :disabled="exporting" @click="openExample">

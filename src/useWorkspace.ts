@@ -273,5 +273,6 @@ export function useWorkspace(prepareSwitch: () => boolean) {
   }
 
   const canEdit = () => accessLive.current === 'editable'
-  return { history, live, projects, status, access, notice, setNotice, edit, timeTravel, replace, open, reopen, fork, flush, hasUnsaved, canEdit }
+  async function refreshProjects() { if (db.current) setProjects(await listProjects(db.current)) }
+  return { history, live, projects, refreshProjects, status, access, notice, setNotice, edit, timeTravel, replace, open, reopen, fork, flush, hasUnsaved, canEdit }
 }

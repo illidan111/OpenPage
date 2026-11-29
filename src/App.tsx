@@ -5,6 +5,7 @@ import {
   PenTool, EyeOff, Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
 } from 'lucide-react'
 import { AboutPage } from './AboutPage.tsx'
+import { StorageControl } from './StorageControl'
 import { AgentDialog } from './AgentDialog.tsx'
 import { Canvas } from './Canvas.tsx'
 import { currentBundle } from './history.ts'
@@ -446,10 +447,17 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
     <span>{notice.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => workspace.setNotice(null)}><X size={14} /></button>
   </div>
   const launcher = <ProjectLauncher busy={Boolean(busy)} projects={projects} beforeDesign={workspace.flush} onStart={startTemplate} onImport={pickImport} onOpen={openLocal} />
+  const storageControl = <StorageControl saved={!!project && status === 'saved' && draftStatus === 'clean' && !readOnly}
+    prepare={async () => {
+      if (!settleDraft()) throw Error('Finish the current text edit before backup.')
+      if (access === 'conflict' && workspace.hasUnsaved()) throw Error('Save your conflicting edits with Work on a copy before backup.')
+      await workspace.flush()
+    }}
+    onRestore={() => { void workspace.refreshProjects() }} />
 
   if (!history || !project || !page) {
     return <div className="editor editor-launcher"><header className="topbar"><span className="brand"><File size={21} className="brand-mark" aria-hidden="true" />OpenPage</span>
-      <button className="text-button" onClick={onAbout}>About OpenPage</button></header>
+      {storageControl}<button className="text-button" onClick={onAbout}>About OpenPage</button></header>
       <main className="launcher-scroll">
         {status === 'loading' ? <div className="loading" role="status">Opening your workspace…</div> : launcher}
         {busy && <div className="launcher-busy loading" role="status">{busy}</div>}
@@ -472,7 +480,8 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
       }}>
         <span>{project.name}</span><ChevronDown size={15} />
       </button>
-      <span className="save-state" data-state={labelState} role="status">{label}</span>
+      {label !== 'Saved' && <span className="save-state" data-state={labelState} role="status">{label}</span>}
+      {storageControl}
       <div className="history-actions" aria-label="Edit history">
         <button className="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={!history.past.length && draftStatus === 'clean' || Boolean(busy) || readOnly} onClick={() => travel('undo')}><Undo2 size={18} /></button>
         <button className="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={!history.future.length || Boolean(busy) || readOnly} onClick={() => travel('redo')}><Redo2 size={18} /></button>
