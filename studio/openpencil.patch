@@ -625,3 +625,101 @@ index 1633668..464e38d 100644
            sizes: '512x512',
            type: 'image/png',
            purpose: 'maskable'
+diff --git a/packages/core/src/io/formats/fig/read.ts b/packages/core/src/io/formats/fig/read.ts
+index c97a92f..cbe3641 100644
+--- a/packages/core/src/io/formats/fig/read.ts
++++ b/packages/core/src/io/formats/fig/read.ts
+@@ -23,7 +23,7 @@ import type { FigSessionOpenRequest, FigSessionResponse } from '#core/kiwi/fig/s
+ import { openReaderSession } from '#core/kiwi/fig/session/reader'
+ 
+ export interface ParseFigFileOptions {
+-  populate?: 'all' | 'first-page' | 'none'
++  populate?: 'all' | 'first-page' | 'none' | 'opening-page'
+   onPages?: (pages: readonly FigPageManifestEntry[]) => void
+   signal?: AbortSignal
+ }
+@@ -84,7 +84,7 @@ export async function parseFigFileViaWorker(
+       }
+       try {
+         const graph = deserializeSceneGraph(e.data.graph)
+-        if (options.populate === 'first-page' || options.populate === 'none') {
++        if (options.populate === 'first-page' || options.populate === 'none' || options.populate === 'opening-page') {
+           cleanupAbort()
+           const { checkpoint, archiveInfo, archive: bytes } = e.data
+           if (!checkpoint || !archiveInfo || !bytes) {
+diff --git a/packages/core/src/kiwi/fig/session/reader.ts b/packages/core/src/kiwi/fig/session/reader.ts
+index c7711c3..33078fc 100644
+--- a/packages/core/src/kiwi/fig/session/reader.ts
++++ b/packages/core/src/kiwi/fig/session/reader.ts
+@@ -7,7 +7,7 @@ import { readerSessionOptions, type FigReaderDiagnostic } from '#core/kiwi/fig/s
+ /** Worker and main-thread transport for the .fig reader session for the FIG reader session. */
+ export function openReaderSession(
+   bytes: ArrayBuffer,
+-  populate: 'all' | 'first-page' | 'none' = 'all'
++  populate: 'all' | 'first-page' | 'none' | 'opening-page' = 'all'
+ ) {
+   const diagnostics: FigReaderDiagnostic[] = []
+   const session = createFigDocumentSession(bytes, readerSessionOptions(diagnostics))
+@@ -29,7 +29,11 @@ export function openReaderSession(
+     })
+   if (populate === 'all') {
+     for (const page of pages) if (!page.internalOnly) session.loadPage(page.sourceId)
+-  } else if (populate === 'first-page') {
++  } else if (populate === 'first-page' ||
++    (populate === 'opening-page' && bytes.byteLength <= 8 * 1024 * 1024 &&
++      pages.filter(page => !page.internalOnly).length === 1 && session.archiveRecordInfo().recordIds.length <= 20_000)) {
++    // The only visible page is necessarily the opening page. Include it in the worker's
++    // initial graph instead of journaling and applying a second population delta.
+     const page = pages.find((page) => !page.internalOnly)
+     if (page) session.loadPage(page.sourceId)
+   }
+diff --git a/packages/core/src/kiwi/fig/session/worker.ts b/packages/core/src/kiwi/fig/session/worker.ts
+index 5ff031c..e950ba4 100644
+--- a/packages/core/src/kiwi/fig/session/worker.ts
++++ b/packages/core/src/kiwi/fig/session/worker.ts
+@@ -150,7 +150,7 @@ self.onmessage = async (event: MessageEvent<FigSessionOpenRequest>) => {
+     archive = createFigArchiveOperations(request.buffer, () => archiveInfo)
+     respond({ type: 'page-manifest', pages: opened.pages })
+     const keepsSession =
+-      request.options?.populate === 'first-page' || request.options?.populate === 'none'
++      request.options?.populate === 'first-page' || request.options?.populate === 'none' || request.options?.populate === 'opening-page'
+     session = keepsSession ? opened : undefined
+     const mainThreadArchive = keepsSession ? request.buffer.slice(0) : undefined
+     respond(
+diff --git a/packages/core/tests/io/formats/fig/import/lazy-pages.test.ts b/packages/core/tests/io/formats/fig/import/lazy-pages.test.ts
+index 90d1f78..91fd1e7 100644
+--- a/packages/core/tests/io/formats/fig/import/lazy-pages.test.ts
++++ b/packages/core/tests/io/formats/fig/import/lazy-pages.test.ts
+@@ -18,6 +18,19 @@ async function createLazyGraph() {
+   return parseFigFile(bytes.slice().buffer as ArrayBuffer, { populate: 'none' })
+ }
+ 
++test('opening a single visible page includes it once and keeps multi-page files lazy', async () => {
++  await initCodec()
++  const doc = new SceneGraph()
++  doc.createNode('RECTANGLE', doc.getPages()[0].id, { name: 'Cover' })
++  const single = await parseFigFile((await exportFigFile(doc)).slice().buffer as ArrayBuffer, { populate: 'opening-page' })
++  expect(single.getChildren(single.getPages()[0].id).map(layer => layer.name)).toEqual(['Cover'])
++  expect(populateFigPage(single, single.getPages()[0].id)).toBe(false)
++  doc.createNode('TEXT', doc.addPage('Journal').id, { name: 'Headline' })
++  const multi = await parseFigFile((await exportFigFile(doc)).slice().buffer as ArrayBuffer, { populate: 'opening-page' })
++  expect(multi.getPages().map(page => multi.getChildren(page.id).length)).toEqual([0, 0])
++  expect(populateFigPage(multi, multi.getPages()[1].id)).toBe(true)
++})
++
+ test('replacement session populates an unvisited page exactly once', async () => {
+   const graph = await createLazyGraph()
+   const [first, second] = graph.getPages()
+diff --git a/src/app/document/io/fig.ts b/src/app/document/io/fig.ts
+index 8efeda0..79dd881 100644
+--- a/src/app/document/io/fig.ts
++++ b/src/app/document/io/fig.ts
+@@ -11,7 +11,7 @@ import { toast } from '@/app/shell/ui'
+  */
+ export async function readFigDocument(file: File, signal?: AbortSignal) {
+   const graph = await readFigFile(file, {
+-    populate: 'none',
++    populate: 'opening-page',
+     signal
+   })
+   warnUnsupportedVariableExpressions(graph)
