@@ -24,32 +24,32 @@ function screen(name, x, id) {
   graph.updateNode(frame.id, { source: { ...frame.source, id: '12:' + screenIds[id] } })
   return frame
 }
-function label(parent, text, x, y, size, weight = 400, color = ink, width = 344) {
-  return graph.createNode('TEXT', parent.id, { name: text, text, x, y, width, height: size * 1.48,
+function label(parent, text, x, y, size, weight = 400, color = ink, width = Math.max(1, parent.width - x - 22), horizontalConstraint = 'STRETCH') {
+  return graph.createNode('TEXT', parent.id, { name: text, text, x, y, width, horizontalConstraint, height: size * 1.48,
     fontFamily: 'Inter', fontWeight: weight, fontSize: size, fills: [paint(color)] })
 }
 function photo(frame, y, height) {
-  graph.createNode('RECTANGLE', frame.id, { name: 'Ridge panorama', y, width: 390, height,
+  graph.createNode('RECTANGLE', frame.id, { name: 'Ridge panorama', y, width: 390, height, horizontalConstraint: 'STRETCH',
     fills: [{ ...paint(pine), type: 'IMAGE', imageHash, imageScaleMode: 'FILL' }] })
 }
 function button(frame, text, target) {
   const hit = graph.createNode('FRAME', frame.id, { name: text, x: 24, y: 624, width: 342,
-    height: 52, cornerRadius: 12, fills: [paint(pine)] })
+    height: 52, horizontalConstraint: 'STRETCH', cornerRadius: 12, fills: [paint(pine)] })
   const interaction = { id: guid(100 + screenIds[target]), event: { interactionType: 'ON_CLICK' },
     actions: [{ connectionType: 'INTERNAL_NODE', navigationType: 'NAVIGATE',
       transitionType: 'SMART_ANIMATE', transitionDuration: 0.45, easingType: 'INOUT_CUBIC', transitionNodeID: guid(screenIds[target]) }] }
   graph.updateNode(hit.id, { source: { ...hit.source, fig: { ...hit.source.fig,
     rawNodeFields: { prototypeInteractions: [interaction] } } } })
   label(hit, text, 16, 15, 15, 600, paper, 240)
-  label(hit, '→', 302, 11, 20, 400, paper, 30)
+  label(hit, '→', 302, 11, 20, 400, paper, 30, 'MAX')
 }
 function rule(frame, y) {
-  graph.createNode('RECTANGLE', frame.id, { name: 'Divider', x: 24, y, width: 342, height: 1,
+  graph.createNode('RECTANGLE', frame.id, { name: 'Divider', x: 24, y, width: 342, height: 1, horizontalConstraint: 'STRETCH',
     fills: [paint('#d5dad3')] })
 }
 const journal = screen('Journal', 0, 'ridge-journal')
 label(journal, 'Ridge Notes', 24, 17, 20, 650, pine)
-const details = graph.createNode('FRAME',journal.id,{name:'Trail details',x:262,y:12,width:106,height:36,cornerRadius:18,fills:[paint('#e7ede5')]})
+const details = graph.createNode('FRAME',journal.id,{name:'Trail details',horizontalConstraint:'MAX',x:262,y:12,width:106,height:36,cornerRadius:18,fills:[paint('#e7ede5')]})
 label(details,'Trail details',16,8,13,600,pine,85)
 function native(node, fields) {
   graph.updateNode(node.id,{source:{...node.source,fig:{...node.source.fig,rawNodeFields:{...node.source.fig.rawNodeFields,...fields}}}})
@@ -98,7 +98,7 @@ label(sheet,'Distance',22,98,12,400,muted,120)
 label(sheet,'7.2 km',22,119,21,600,pine,120)
 label(sheet,'Ascent',172,98,12,400,muted,120)
 label(sheet,'410 m',172,119,21,600,pine,120)
-const dismiss=graph.createNode('FRAME',sheet.id,{name:'Done',x:22,y:166,width:286,height:38,cornerRadius:9,fills:[paint(pine)]})
-label(dismiss,'Done',124,9,14,600,paper,94)
+const dismiss=graph.createNode('FRAME',sheet.id,{name:'Done',horizontalConstraint:'STRETCH',x:22,y:166,width:286,height:38,cornerRadius:9,fills:[paint(pine)]})
+label(dismiss,'Done',124,9,14,600,paper,94,'CENTER')
 click(dismiss,171,{connectionType:'CLOSE'})
 await writeFile(process.argv[3], await exportFigFile(graph, { documentName: 'Ridge Notes' }))

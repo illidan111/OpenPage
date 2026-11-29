@@ -14,6 +14,63 @@ index 247dbe9..929c183 100644
      <style>
        /* Pre-boot support notice; the app CSS never loads when it shows. */
        #boot-notice {
+diff --git a/packages/core/src/editor/shapes/frame-presets.ts b/packages/core/src/editor/shapes/frame-presets.ts
+index 3c736bf..7c56cf4 100644
+--- a/packages/core/src/editor/shapes/frame-presets.ts
++++ b/packages/core/src/editor/shapes/frame-presets.ts
+@@ -112,7 +112,7 @@ export function createFramePresetActions(ctx: EditorContext, createShape: Create
+     applyResize(id, next, final)
+   }
+ 
+-  function resizeFrameToPreset(id: string, preset: FramePresetDimensions) {
++  function resizeFrame(id: string, preset: FramePresetDimensions, widthOnly: boolean) {
+     const node = ctx.graph.getNode(id)
+     if (node?.type !== 'FRAME') return
+ 
+@@ -125,6 +125,17 @@ export function createFramePresetActions(ctx: EditorContext, createShape: Create
+       layoutAlignSelf: node.layoutAlignSelf
+     }
+     const next = fixedSizePatch(ctx, node, preset)
++    if (widthOnly) {
++      if (node.width === preset.width) return
++      const parent = node.parentId ? ctx.graph.getNode(node.parentId) : undefined
++      if (parent?.type === 'CANVAS' || parent?.type === 'SECTION') {
++        next.layoutGrow = previous.layoutGrow
++        next.layoutAlignSelf = previous.layoutAlignSelf
++      }
++      // A width trial must keep the frame's vertical hugging policy.
++      if (node.layoutMode === 'VERTICAL') next.primaryAxisSizing = previous.primaryAxisSizing
++      else next.counterAxisSizing = previous.counterAxisSizing
++    }
+     if (
+       previous.width === next.width &&
+       previous.height === next.height &&
+@@ -140,7 +151,7 @@ export function createFramePresetActions(ctx: EditorContext, createShape: Create
+     applyLayoutAwareResize(id, previous, next, originalDescendants)
+     const resizedDescendants = collectResizeDescendants(ctx.graph, id) ?? new Map()
+     ctx.undo.push({
+-      label: 'Resize frame to preset',
++      label: widthOnly ? 'Resize frame width' : 'Resize frame to preset',
+       forward: () => applyLayoutAwareResize(id, previous, next, originalDescendants),
+       inverse: () => {
+         applyLayoutAwareResize(id, next, previous, resizedDescendants)
+@@ -151,5 +162,15 @@ export function createFramePresetActions(ctx: EditorContext, createShape: Create
+     ctx.requestRender()
+   }
+ 
+-  return { createFrameFromPreset, resizeFrameToPreset }
++  function resizeFrameToPreset(id: string, preset: FramePresetDimensions) {
++    resizeFrame(id, preset, false)
++  }
++
++  function resizeFrameWidth(id: string, width: number) {
++    const node = ctx.graph.getNode(id)
++    if (!node || !Number.isFinite(width) || width <= 0) return
++    resizeFrame(id, { name: node.name, width, height: node.height }, true)
++  }
++
++  return { createFrameFromPreset, resizeFrameToPreset, resizeFrameWidth }
+ }
 diff --git a/packages/fig/src/node-change/convert.ts b/packages/fig/src/node-change/convert.ts
 index 0c0e2e5..578a8a6 100644
 --- a/packages/fig/src/node-change/convert.ts
@@ -182,31 +239,34 @@ index 2b9fee1..3801462 100644
      },
      {
 diff --git a/src/app/shell/menu/app-menu.ts b/src/app/shell/menu/app-menu.ts
-index 92336c1..ade15fc 100644
+index 92336c1..e10139e 100644
 --- a/src/app/shell/menu/app-menu.ts
 +++ b/src/app/shell/menu/app-menu.ts
-@@ -40,7 +40,8 @@ import { createTabMenuActions } from '@/app/shell/menu/actions/tabs'
+@@ -40,7 +40,9 @@ import { createTabMenuActions } from '@/app/shell/menu/actions/tabs'
  import { visibleMenuEntries } from '@/app/shell/menu/entry'
  import { menuFeatureAvailable } from '@/app/shell/menu/features'
  import { createHelpMenuActions } from '@/app/shell/menu/help'
 -import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
++import { openResponsive } from '@/openpage/responsiveSession'
 +import { openFind } from '@/openpage/findSession'
 +import { createSaveMenuActions, onDocument } from '@/app/shell/menu/save-actions'
  import type {
    AppMenuActionItem,
    AppMenuEntry,
-@@ -185,6 +186,7 @@ export function useAppMenu() {
+@@ -185,6 +187,8 @@ export function useAppMenu() {
    const actions: Partial<Record<string, () => void>> = {
      ...createTabMenuActions(),
      ...createSaveMenuActions(),
 +    'find-and-replace': onDocument(openFind),
++    'responsive-preview': onDocument(openResponsive),
      ...createPlaceMenuActions(),
      'export-selection': () => exportSelection('png'),
      ...createSelectionMenuActions(store),
-@@ -290,6 +292,7 @@ export function useAppMenu() {
+@@ -290,6 +294,8 @@ export function useAppMenu() {
    }
  
    function menuLabel(entry: AppMenuActionItem): string {
++    if (entry.id === 'responsive-preview' && locale.value.startsWith('ru')) return 'Адаптивный просмотр…'
 +    if (entry.id === 'find-and-replace' && locale.value.startsWith('ru')) return 'Найти и заменить…'
      const key = translatedMenuItemLabels[entry.id]
      return key ? menu.value[key] : entry.label
@@ -253,6 +313,19 @@ index 7ea7f11..60f157f 100644
      { type: 'separator' },
      {
        id: 'export-selection',
+diff --git a/src/app/shell/menu/schema/view.ts b/src/app/shell/menu/schema/view.ts
+index f9865a3..64192b0 100644
+--- a/src/app/shell/menu/schema/view.ts
++++ b/src/app/shell/menu/schema/view.ts
+@@ -5,6 +5,8 @@ export const VIEW_MENU: AppMenuGroupSchema = {
+   label: 'View',
+   paletteIcon: 'eye',
+   items: [
++    { id: 'responsive-preview', feature: 'document', label: 'Responsive preview…' },
++    { type: 'separator' },
+     {
+       id: 'view.zoom100',
+       feature: 'document',
 diff --git a/src/app/shell/support/render.ts b/src/app/shell/support/render.ts
 index 9219bcb..85cabc2 100644
 --- a/src/app/shell/support/render.ts
@@ -266,6 +339,38 @@ index 9219bcb..85cabc2 100644
    icon.alt = ''
    icon.width = 40
    icon.height = 40
+diff --git a/src/components/MobileHud/context.ts b/src/components/MobileHud/context.ts
+index 47f8f33..b5c2200 100644
+--- a/src/components/MobileHud/context.ts
++++ b/src/components/MobileHud/context.ts
+@@ -1,5 +1,9 @@
+ import { computed, inject, provide, proxyRefs } from 'vue'
+ import type { InjectionKey, ShallowUnwrapRef } from 'vue'
++import IconPanels from '~icons/lucide/panels-top-left'
++import IconSearch from '~icons/lucide/search'
++import { openResponsive } from '@/openpage/responsiveSession'
++import { openFind } from '@/openpage/findSession'
+ import IconFilePlus from '~icons/lucide/file-plus'
+ import IconFolderOpen from '~icons/lucide/folder-open'
+ import IconImageDown from '~icons/lucide/image-down'
+@@ -32,7 +36,7 @@ function createMobileHudContext() {
+   const collab = useCollabInjected()
+   const store = useEditorStore()
+   const { send } = useSendLink()
+-  const { common, collaboration } = useI18n()
++  const { common, collaboration, locale } = useI18n()
+   const notifications = useNotificationMessages()
+   const { getCommand } = useEditorCommands()
+ 
+@@ -79,6 +83,8 @@ function createMobileHudContext() {
+         })
+     },
+     { icon: IconImageDown, label: 'Export…', action: () => void store.exportSelection(1, 'png') },
++    { icon: IconSearch, get label() { return locale.value.startsWith('ru') ? 'Найти и заменить…' : 'Find and replace…' }, action: () => openFind(store) },
++    { icon: IconPanels, get label() { return locale.value.startsWith('ru') ? 'Адаптивный просмотр…' : 'Responsive preview…' }, action: () => openResponsive(store) },
+     { icon: IconZoomIn, label: 'Zoom to fit', action: () => getCommand('view.zoomFit').run() }
+   ]
+ 
 diff --git a/src/components/brand/BrandMark.vue b/src/components/brand/BrandMark.vue
 index 1361ad4..ecb0472 100644
 --- a/src/components/brand/BrandMark.vue

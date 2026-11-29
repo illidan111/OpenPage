@@ -28,8 +28,10 @@ import {
 import { motionFrames } from './motionFrames'
 import { playTransition } from './playback.js'
 import { mountOverlay } from './overlayPlayer.js'
+import IconDownload from '~icons/lucide/download'
 import PluginPanel from './PluginPanel.vue'
 import { primaryScreens } from './screenOrder'
+import ResponsivePanel from './ResponsivePanel.vue'
 import FindPanel from './FindPanel.vue'
 import VersionPanel from './VersionPanel.vue'
 
@@ -436,13 +438,14 @@ onBeforeUnmount(stop)
     </div>
     <div v-else class="op-actions">
       <PluginPanel :store="store" :ru="locale.startsWith('ru')" />
-      <button :disabled="busy" @click="downloadFig">{{ tr('Download .fig', 'Скачать .fig') }}</button>
+      <button class="op-download" :disabled="busy" :aria-label="tr('Download .fig','Скачать .fig')" :title="tr('Download .fig','Скачать .fig')" @click="downloadFig"><IconDownload aria-hidden="true" /><span>{{ tr('Download .fig','Скачать .fig') }}</span></button>
       <button :disabled="busy" @click="edit">{{ tr('Prototype', 'Прототип') }}</button
       ><button class="op-play" :disabled="busy || !roots.length" @click="present">
         ▷ {{ tr('Present', 'Показ') }}
       </button>
     </div>
   </header>
+  <ResponsivePanel :store="store" :ru="locale.startsWith('ru')" />
   <FindPanel :store="store" :ru="locale.startsWith('ru')" />
   <VersionPanel :ru="locale.startsWith('ru')" />
   <dialog ref="options" class="op-dialog" :aria-label="tr('Prototype', 'Прототип')" @keydown.stop>
@@ -799,7 +802,11 @@ onBeforeUnmount(stop)
   outline: 2px solid #0071e3;
   outline-offset: -2px;
 }
+.op-download svg { display: none; }
 @media (max-width: 600px) {
+  .op-strip a,.op-strip button { white-space: nowrap; }
+  .op-download span { display: none; }
+  .op-download svg { display: block; width: 15px; height: 15px; margin: 2px; }
   .op-strip {
     padding: 0 8px;
     gap: 6px;
