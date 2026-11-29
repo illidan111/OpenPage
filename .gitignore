@@ -1,4 +1,9 @@
 node_modules/
 dist/
 coverage/
+test-results/
+playwright-report/
+release/
+acceptance/
+__pycache__/
 *.log
