@@ -5,21 +5,20 @@ const zoomSteps = [0.125, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
 type Props = {
   frame: RefObject<HTMLIFrameElement | null>
   source: { html: string; revision: number }
-  mobile: boolean
+  width: number
   preview: boolean
   active: boolean
   connect: (navigate: (event: KeyboardEvent) => boolean) => void
 }
 
-export function Artboard({ frame, source, mobile, preview, active, connect }: Props) {
+export function Artboard({ frame, source, width, preview, active, connect }: Props) {
   const viewport = useRef<HTMLDivElement>(null)
   const shield = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState<number | 'fit'>('fit')
   const [tool, setTool] = useState<'select' | 'hand'>('select')
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null)
-  const width = mobile ? 390 : 1280
-  const scale = zoom === 'fit' ? Math.min(1, (size.width || width) / width) : zoom
+  const scale = preview || zoom === 'fit' ? Math.min(1, (size.width || width) / width) : zoom
   const pan = !preview && tool === 'hand'
   const navigate = useRef<(e: KeyboardEvent) => boolean>(() => false)
 
@@ -96,15 +95,15 @@ export function Artboard({ frame, source, mobile, preview, active, connect }: Pr
 
   const iframe = <iframe key={source.revision} ref={frame} className="page-frame" title={preview ? 'Site preview' : 'Editable site canvas'}
     sandbox="allow-same-origin" srcDoc={source.html} onLoad={() => connect(event => navigate.current(event))}
-    style={preview ? undefined : { width, height: Math.max(1, size.height / scale), transform: 'scale(' + scale + ')' }} />
+    style={{ width, height: Math.max(1, size.height / scale), transform: 'scale(' + scale + ')' }} />
 
   return <>
-    <div className={preview ? 'canvas-stage' + (mobile ? ' mobile' : '') : 'artboard-viewport'} ref={viewport}>
-      {preview ? iframe : <div className="artboard-paper" style={{ width: width * scale, height: '100%' }}>
+    <div className="artboard-viewport" ref={viewport}>
+      <div className="artboard-paper" style={{ width: width * scale, height: '100%' }}>
         {iframe}
         {pan && <div className="pan-surface" ref={shield} onPointerDown={start} onPointerMove={move}
           onLostPointerCapture={() => { drag.current = null }} />}
-      </div>}
+      </div>
     </div>
     {!preview && <div className="canvas-dock" role="group" aria-label="Canvas tools">
       <button title="Select (V)" aria-label="Select tool" aria-pressed={!pan} onClick={() => setTool('select')}><MousePointer2 /></button>

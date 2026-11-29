@@ -8,7 +8,7 @@ import { isSafeHref } from './validate.ts'
 type CanvasProps = {
   project: Project
   page: Page
-  mobile: boolean
+  width: number
   preview: boolean
   shortcutsEnabled: boolean
   selected?: string
@@ -24,7 +24,7 @@ type CanvasProps = {
 type InlineSession = { field: HTMLElement; group: object; accepted: string; composing: boolean }
 
 export function Canvas(props: CanvasProps) {
-  const { project, page, mobile, preview, selected, resolveAsset, onPage } = props
+  const { project, page, width, preview, selected, resolveAsset, onPage } = props
   const latest = useRef(props)
   const drafts = useTextDrafts()
   const frame = useRef<HTMLIFrameElement>(null)
@@ -212,8 +212,7 @@ export function Canvas(props: CanvasProps) {
       <div className="page-tools"><label className="page-picker"><span>Page</span><select aria-label="Page" value={page.id} onChange={(event) => onPage(event.target.value)}>
         {project.pages.map((entry) => <option value={entry.id} key={entry.id}>{entry.title}</option>)}
       </select></label>{!preview && props.onManagePages && <button type="button" onClick={props.onManagePages} aria-label="Manage pages" title="Manage pages">•••</button>}</div>
-      <span className="canvas-meta">{mobile ? 'Mobile · 390 px' : preview ? 'Desktop' : 'Desktop · 1280 px'}</span>
     </div>
-    <Artboard frame={frame} source={source} mobile={mobile} preview={preview} active={props.shortcutsEnabled} connect={connect} />
+    <Artboard frame={frame} source={source} width={width} preview={preview} active={props.shortcutsEnabled} connect={connect} />
   </section>
 }

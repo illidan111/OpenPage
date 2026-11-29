@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Coffee, Download, Eye, FileCode2, FileText, GripVertical,
-  Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Smartphone, Sparkles, Store, ShieldAlert,
+  Image as ImageIcon, Layers, MapPin, Monitor, PanelTop, Plus, Redo2, Sparkles, Store, ShieldAlert,
   PenTool, EyeOff, Undo2, Upload, X, HelpCircle, Quote, Tag, File, SlidersHorizontal,
 } from 'lucide-react'
 import { AboutPage } from './AboutPage.tsx'
@@ -122,7 +122,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
   const [selectionRequest, setSelectionRequest] = useState<{ id: string }>()
   const [panel, setPanel] = useState<'sections' | 'theme'>('sections')
   const [pane, setPane] = useState<'layers' | 'canvas' | 'properties'>('canvas')
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const [canvasWidth, setCanvasWidth] = useState(() => window.matchMedia('(max-width: 760px)').matches ? 390 : 1280)
   const [preview, setPreview] = useState(false)
   const [dialog, setDialog] = useState<Dialog>()
   const [busy, setBusy] = useState<string>()
@@ -412,7 +412,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
       const target = bundle.project.pages.find(item => item.id === page.id)
       if (!target) throw new Error('This page is no longer available.')
       const { openDesignCopy } = await import('./designCopy.ts')
-      await openDesignCopy(bundle, target, mobile ? 390 : 1280)
+      await openDesignCopy(bundle, target, canvasWidth)
     })
   }
 
@@ -477,10 +477,16 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
         <button className="icon-button" title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={!history.past.length && draftStatus === 'clean' || Boolean(busy) || readOnly} onClick={() => travel('undo')}><Undo2 size={18} /></button>
         <button className="icon-button" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={!history.future.length || Boolean(busy) || readOnly} onClick={() => travel('redo')}><Redo2 size={18} /></button>
       </div>
-      <div className="device-switch" aria-label="Viewport">
-        <button aria-label="Desktop" title="Desktop" aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={16} /><span>Desktop</span></button>
-        <button aria-label="Mobile" title="Mobile" aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={16} /><span>Mobile</span></button>
-      </div>
+      <label className="viewport-picker" title="Artboard width">
+        <Monitor size={15} aria-hidden="true" />
+        <select aria-label="Artboard width" value={canvasWidth} onChange={event => setCanvasWidth(Number(event.target.value))}>
+          <option value={320}>320 px · Small phone</option>
+          <option value={390}>390 px · Phone</option>
+          <option value={768}>768 px · Tablet</option>
+          <option value={1024}>1024 px · Laptop</option>
+          <option value={1280}>1280 px · Desktop</option>
+        </select>
+      </label>
       <div className="top-actions">
         {!readOnly && <button className="secondary" aria-pressed={preview} onClick={() => { if (settleDraft()) setPreview(!preview) }}><Eye size={17} />{preview ? 'Exit preview' : 'Preview'}</button>}
         <button className="primary" disabled={Boolean(busy)} onClick={() => { if (settleDraft()) setDialog('export') }}><Upload size={16} />Export</button>
@@ -553,7 +559,7 @@ function EditorApp({ visible, onAbout }: { visible: boolean; onAbout: () => void
           <button className="quiet-action" disabled={Boolean(busy)} onClick={openAgent}><Sparkles size={15} />Edit with your AI</button>
         </div>
       </aside>}
-      <Canvas key={project.id} project={project} page={page} mobile={mobile} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
+      <Canvas key={project.id} project={project} page={page} width={canvasWidth} preview={preview || readOnlyView} selected={selected?.id} selectionRequest={selectionRequest}
         shortcutsEnabled={visible && !dialog && !busy && !readOnly} resolveAsset={assetUrl} onManagePages={readOnly || busy ? undefined : () => { if(settleDraft())setDialog('pages') }} onPage={choosePage} onSelect={(id) => { if (selected?.id === id || settleDraft()) setSelectedId(id) }} onEdit={change} onShortcut={shortcut} />
       {!preview && !readOnlyView && <Inspector projectId={project.id} section={selected} resolveAsset={assetUrl}
         onContent={(path, value, edit) => Boolean(selected && (edit || settleDraft()) && change(selected.id, path, value, edit))}
