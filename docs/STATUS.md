@@ -1,3 +1,21 @@
+# OpenPage 0.10.0
+
+## Этап 1 · 30 ноября 2026 года
+
+Оба редактора получили экспорт рабочего пространства, запрос постоянного хранения и панель восстановления. Проекты сайтов с ресурсами, локальные макеты, именованные версии и опубликованные библиотеки переносятся одним ZIP. Панель показывает место хранения, время запроса скачивания и время последней проверенной записи в подключённую папку. [Руководство](STORAGE.md)
+
+| Проверка | Результат |
+| --- | --- |
+| Резервный ZIP в Chrome | Созданы сайт с изображением, открытый макет и именованная версия. Восстановление прошло после очистки origin и в независимом профиле. Повторный экспорт дал прежние байты сайта и SHA-256 файлов .fig. Повторный импорт пропустил совпадения. |
+| Расписание и восстановление | Проверены запуск по таймеру, три слота, отказ постоянного хранения, ошибка записи в подключённую папку с переходом на OPFS, восстановление сайта из OPFS после аварии renderer и удаления рабочей базы. Два размера панели прошли сравнение со снимками. |
+| Firefox 155.0 | Прочитана копия из OPFS, скачан ZIP и восстановлен сайт в новом профиле. |
+| WebKit 26.6 на Windows | Проверка записанного в OPFS файла завершилась ошибкой. Приложение предложило экспорт. Скачанный ZIP восстановил сайт в новом профиле. |
+| Studio без сети | После первоначальной загрузки и активации service worker отключена сеть. Studio повторно открылась, панель экспортировала ZIP. Та же команда проверена на сервере разработки. |
+| Производительность | При повторной проверке на той же машине медиана открытия 10 000 фигур снизилась с 6891 до 4057 мс, каталога с 9418 узлами — с 7709 до 5959 мс. [Фазы, исходные файлы и три прогона](OPENING_PROFILE.md) |
+| Локальные тесты | 80 тестов OpenPage, четыре сценария Playwright Chrome и девять тестов чтения .fig в закреплённом движке прошли. Production-сборка упакована, содержимое релизного ZIP сверено с 327 файлами. |
+
+В матрице этапа 0 для каждого из 25 частично реализованных требований добавлено отдельное описание пробела. В ней сохранены исходные статусы версии 0.9.0. [Аудит](AUDIT.md) · [Открытые ограничения](KNOWN_LIMITATIONS.md) · [Workflow релиза](../.github/workflows/release.yml)
+
 # OpenPage 0.9.0
 
 ## Этап 0. Аудит 29 ноября 2026 года
@@ -82,7 +100,7 @@ The two third-party packages used the original manifests and code from [Figma’
 
 ## OpenPage 0.5.0
 
-OpenPage includes the website builder and a local design studio with real `.fig` documents. Start at [Design Studio](http://127.0.0.1:4173/studio/) or the [template gallery](http://127.0.0.1:4173/). On the studio home screen, **Example · Ridge Notes** opens a two-screen design. **Present** runs it.
+OpenPage includes the website builder and a local design studio with real `.fig` documents. Start at [Design Studio](WORKSPACE.md) or the [template gallery](QUICK_START.md). On the studio home screen, **Example · Ridge Notes** opens a two-screen design. **Present** runs it.
 
 ## Acceptance on 27 November 2026
 
@@ -104,7 +122,7 @@ OpenPage implements basic native click navigation. Figma's complete prototype be
 
 # Previous release 0.4.0-rc.1
 
-[Open the local editor](http://127.0.0.1:4173/). The catalog has two illustrated entry points for Design Festival and Ridge Notes. Each opens its live template preview. The remaining thirteen templates are available in the same gallery.
+[Open the local editor](QUICK_START.md). The catalog has two illustrated entry points for Design Festival and Ridge Notes. Each opens its live template preview. The remaining thirteen templates are available in the same gallery.
 
 The editor supports a hand tool, zoom, fit to width and true desktop and phone artboard widths. Layer visibility, names, direction and item spacing are optional properties in the version 1 document. Existing files use their previous defaults. Older editor builds can reject files saved with new fields. Static exports contain the visible page markup and the editable source document, including its hidden content.
 
@@ -118,7 +136,7 @@ In the Chromium in-app browser at 1280 × 720 I opened a featured template, rena
 
 # Previous release 0.3.0-rc.1
 
-The local editor is at [127.0.0.1:4173](http://127.0.0.1:4173/). Open **Projects & templates** to enter the new workspace from an existing project.
+The local editor is at [127.0.0.1:4173](QUICK_START.md). Open **Projects & templates** to enter the new workspace from an existing project.
 
 The catalog offers 15 editable sites in five categories, search, saved projects, and desktop/mobile previews. The editor has a layer list, central canvas and section properties. Narrow screens show one panel at a time. The portable project format remains version 1.
 
@@ -128,7 +146,7 @@ The production build and all 46 tests passed, including editable/static ZIP roun
 
 # Previous release 0.2.0-rc.2
 
-On 27 November 2026, OpenPage 0.2.0-rc.2 passed local acceptance in the Chromium-based in-app browser. The editor runs at [127.0.0.1:4173](http://127.0.0.1:4173/) and includes an [introduction](http://127.0.0.1:4173/?view=about). To reproduce that address from the source, run `npm ci`, `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`. The browser associates projects with the address and port where they were created.
+On 27 November 2026, OpenPage 0.2.0-rc.2 passed local acceptance in the Chromium-based in-app browser. The editor runs at [127.0.0.1:4173](QUICK_START.md) and includes an [introduction](QUICK_START.md). To reproduce that address from the source, run `npm ci`, `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`. The browser associates projects with the address and port where they were created.
 
 ## Changes
 

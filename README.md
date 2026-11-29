@@ -23,7 +23,11 @@ npm run dev
 
 Open the URL printed by Vite. Choose **Design studio** to edit a design or select a template to build a site. For a first look at the studio, open **Example · Ridge Notes**.
 
-A [prebuilt web bundle and practice design](https://github.com/illidan111/OpenPage/releases/tag/v0.8.0) are available with the release. To run the bundle, extract it and serve the extracted directory at the origin root.
+Download the web bundle from the releases page. Extract the ZIP and serve the extracted directory at the origin root. [Latest release](https://github.com/illidan111/OpenPage/releases/latest)
+
+## Back up your workspace
+
+In either editor, choose **Storage & backups → Export all (ZIP)** to transfer websites, images, local design copies, named versions and published libraries. Use **Restore from ZIP** in another profile. Connect a folder for scheduled backups when the browser supports it. The panel shows when OpenPage last verified a disk copy by reading it back. [Storage and recovery guide in Russian](docs/STORAGE.md)
 
 ## Compare responsive layouts
 
