@@ -1,0 +1,89 @@
+name: Build, verify and release
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
+      - run: npx playwright install firefox webkit
+      - name: Verify the shipped studio and website
+        shell: pwsh
+        run: |
+          $server = Start-Process -FilePath node -ArgumentList 'node_modules/vite/bin/vite.js','preview','--port','4183','--strictPort' -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try { $ready = (Invoke-WebRequest 'http://localhost:4183/' -TimeoutSec 2).StatusCode -eq 200 } catch {}
+              if ($ready) { break }
+              Start-Sleep -Seconds 1
+            }
+            if (!$ready) { throw 'Preview unavailable' }
+            node scripts/verify-backup-browser.mjs firefox http://localhost:4183/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node scripts/verify-backup-browser.mjs webkit http://localhost:4183/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node studio/verify-find.mjs . acceptance/find http://localhost:4183/studio/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node studio/verify-responsive.mjs . acceptance/responsive http://localhost:4183/studio/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node studio/verify-prototype.mjs . acceptance/prototype http://localhost:4183/studio/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            node scripts/verify-site-widths.mjs . http://localhost:4183/
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+      - run: python scripts/package-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-release
+          path: release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-release
+          path: release
+      - name: Publish verified files for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cd release
+          sha256sum --check SHA256SUMS
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" ./* --clobber
+          else
+            gh release create "$RELEASE_TAG" ./* --verify-tag --generate-notes --title "OpenPage $RELEASE_TAG"
+          fi
