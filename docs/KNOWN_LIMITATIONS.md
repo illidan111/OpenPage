@@ -1,5 +1,14 @@
 # Known limitations
 
+## Границы, проверенные на этапе 0, 29 ноября 2026 года
+
+- **Локальные данные.** У сайта со статусом Saved может отсутствовать независимая копия. В изолированном Chrome очистка данных origin удалила все проекты тестового профиля. Ранее скачанный архив позволил восстановить проверенный сайт. Общего экспорта всех сайтов, макетов и снимков, а также ротации внешних бэкапов в этой поставке не найдено.
+- **Восстановление.** Проверена авария renderer после подтверждённого сохранения одного сайта. Сбой до фиксации текста, авария всего браузера, физическая потеря диска и исчерпание реальной квоты этим опытом не покрыты.
+- **Производительность.** Замеры 10 000 слоёв относятся к простым фигурам, одному GPU и Chrome. Открытие заняло 6,33–6,73 с. Сложные документы и слабое оборудование требуют отдельного замера.
+- **Совместимость.** Переоткрытие .fig в OpenPage проверено. Результата непосредственного импорта в Figma Design по-прежнему нет. По нему пока нельзя назвать точный перечень потерь. Браузерный прогон WebKit на Windows также не заменяет проверку Safari на устройстве.
+
+[Полная матрица 35 требований и долг](AUDIT.md) · [Сценарий измерений](AUDIT_BENCHMARK.md)
+
 ## Design Studio
 
 The studio supports local files and live peer rooms. Figma organization permissions, hosted version history and Figma's plugin marketplace are outside this distribution. The prototype editor handles click navigation, back actions and opening and closing overlays between frames on one page. The player supports instant, dissolve, push from the right and a subset of Smart Animate. Smart Animate pairs visible sibling layers of the same type and name, in their order for repeated names. Changes to gradients, text content and vector contours use discrete changes or fades. Spring curves, arbitrary cubic curves, scrolling, manually positioned overlays, overlay swaps and conditional flows are outside the player. HTML presentations embed screen images, links and sampled transition frames. Output size and first-play preparation time grow with screen and transition count.

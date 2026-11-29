@@ -1,5 +1,13 @@
 # OpenPage 0.9.0
 
+## Этап 0. Аудит 29 ноября 2026 года
+
+Проверены 35 требований по двум редакторам. На исходной версии `fa68219` прошли 75 тестов OpenPage, production-сборка и 87 выбранных тестов закреплённого движка. В Chrome повторены поиск/замена, адаптивный предпросмотр, перенос версий и автономный прототип. Firefox и WebKit прошли просмотр экспортированного HTML. Проверки сайтов дали 60 из 60 без горизонтального переполнения и подтвердили перенос в Studio на выбранной ширине. [Матрица требований, риски и порядок работ](AUDIT.md)
+
+На контрольном .fig с 10 000 слоями медианы трёх прогонов составили 6,434 с для открытия, 120,2 FPS при панорамировании и 148,9 FPS при зуме. Это исходная точка на Chrome/Windows с RTX 3060 Laptop. [Документ, сценарий и методика](AUDIT_BENCHMARK.md)
+
+В отдельном браузерном профиле принудительная авария вкладки после Saved сохранила проект сайта и ресурсы. Очистка данных сайта удалила локальный проект. Ранее скачанный ZIP восстановил структуру и изображение с исходной контрольной суммой. Дальнейшая разработка начинается после согласования этапа 1.
+
 ## Responsive editing acceptance
 
 The Windows Chrome walkthrough compared 320, 390 and 768 px renderings of the editable Ridge Notes journal. Closing the preview preserved all captured layer positions, dimensions, sizing policies and the undo head. On a second pass the walkthrough introduced a 55 px edge overflow and a fixed-width rule. It tried and removed a pin, staged a pin and stretch together, sampled the rendered badge at its predicted position and applied both fixes in one undo step. Hidden layers and decorations cropped by an inner frame were omitted from the findings.
